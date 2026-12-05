@@ -5,8 +5,10 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { BotonConfirmar } from '../../nucleo/ui.jsx';
 import * as L from './logica.js';
 import * as A from './acciones.js';
+import '@fontsource/rubik-distressed/latin-400.css';
 
-const { orderOf, nameOf, pilaDe, numeros, cima, quedan, conCartas } = L;
+const { orderOf, nameOf, pilaDe, numeros, cima, quedan } = L;
+const EN_JUEGO = ['concentrar', 'cuenta', 'play', 'estrella'];
 
 export default function TheMind(props) {
   const { net, code, room, uid, secret, onVolverALaSala } = props;
@@ -19,7 +21,7 @@ export default function TheMind(props) {
     <main class="screen tm">
       <Cabecera s={s} />
       {s.phase === 'deal' && <p class="hint center">Barajando y repartiendo…</p>}
-      {['concentrar', 'play', 'estrella'].includes(s.phase) && (
+      {EN_JUEGO.includes(s.phase) && (
         <>
           <Avisos s={s} room={room} uid={uid} />
           <Pila s={s} room={room} />
@@ -61,10 +63,17 @@ function useDeberes(net, code, s, mano) {
   const resto = mano ? L.manoRestante(mano, s, net.uid) : [];
   const tengoMasBaja = !s?.ciego && top && resto.length && resto[0] < top.n;
   useEffect(() => {
-    if (!tengoMasBaja || !['concentrar', 'play', 'estrella'].includes(s.phase)) return;
+    if (!tengoMasBaja || !EN_JUEGO.includes(s.phase)) return;
     navigator.vibrate?.([60, 40, 60]);
     once(`fallo-${rk}-${pilaDe(s.pila).length}-${resto.length}`, () => A.fallo(net, code, mano));
   }, [tengoMasBaja, s?.phase, s?.pila, rk]);
+
+  // Cuenta atrás: el primer móvil que llega a 0 abre el juego
+  const n = useCuenta(s);
+  useEffect(() => {
+    if (n !== 0 || !orderOf(s).includes(net.uid)) return;
+    once(`cuenta-${rk}-${s.cuenta}`, () => A.finCuenta(net, code, s.cuenta));
+  }, [n, s?.cuenta, rk]);
 
   const meToca = s?.phase === 'estrella' && (s.pend || '').split(',').includes(net.uid) && mano;
   useEffect(() => {
@@ -75,12 +84,49 @@ function useDeberes(net, code, s, mano) {
 
 // ---------- piezas ----------
 
-export function Carta({ n, grande, mini, boca, mala, fuera, quien }) {
-  const cls = ['tm-carta', grande && 'grande', mini && 'mini', boca && 'bocabajo', mala && 'mala', fuera && 'fuera'].filter(Boolean).join(' ');
+// Carta al estilo del juego: negra, con un resplandor en el centro, el número grande y los índices
+// en las esquinas (los de abajo, girados)
+export function Carta({ n, grande, mini, boca, mala, fuera, quien, clase = '', ...rest }) {
+  const cls = ['tm-carta', grande && 'grande', mini && 'mini', boca && 'bocabajo', mala && 'mala', fuera && 'fuera', clase].filter(Boolean).join(' ');
+  const Tag = rest.onClick ? 'button' : 'div';
   return (
-    <div class={cls} data-carta={boca ? undefined : n}>
-      {boca ? <span class="tm-dorso">?</span> : <span class="tm-num">{n}</span>}
+    <Tag class={cls} data-carta={boca ? undefined : n} {...rest}>
+      {boca ? <span class="tm-dorso" /> : (
+        <>
+          <span class="tm-esq si">{n}</span><span class="tm-esq sd">{n}</span>
+          <span class="tm-num">{n}</span>
+          <span class="tm-esq ii">{n}</span><span class="tm-esq id">{n}</span>
+        </>
+      )}
       {quien && <span class="tm-quien">{quien}</span>}
+    </Tag>
+  );
+}
+
+// Número de la cuenta atrás (5…1), 0 al terminar, o null si no hay cuenta. Cada dispositivo la cuenta
+// desde que ve empezar la cuenta (pueden ir unas décimas desfasados, pero se juega al llegar la fase).
+export function useCuenta(s) {
+  const [ahora, setAhora] = useState(Date.now());
+  const inicio = useRef({});
+  const activa = s?.phase === 'cuenta';
+  const id = activa ? `${s.gameId}-${s.cuenta}` : null;
+  if (id && !inicio.current[id]) inicio.current[id] = Date.now();
+  useEffect(() => {
+    if (!id) return;
+    const t = setInterval(() => setAhora(Date.now()), 100);
+    return () => clearInterval(t);
+  }, [id]);
+  if (!id) return null;
+  return Math.max(0, L.SEGUNDOS_CUENTA - Math.floor((ahora - inicio.current[id]) / 1000));
+}
+
+// Los números de la cuenta atrás, a pantalla completa en la tele, con zoom
+export function CuentaAtras({ s, pantalla }) {
+  const n = useCuenta(s);
+  if (n === null) return null;
+  return (
+    <div class={`tm-cuenta${pantalla ? ' pantalla' : ''}`} data-cuenta={n}>
+      <span key={n} class="tm-cuenta-num">{n > 0 ? n : '¡YA!'}</span>
     </div>
   );
 }
@@ -111,14 +157,14 @@ export function Avisos({ s, room, uid, grande }) {
   const f = s.fallo;
   return (
     <>
-      {f && ['concentrar', 'estrella'].includes(s.phase) && (
+      {f && ['concentrar', 'cuenta', 'estrella'].includes(s.phase) && (
         <p class={`tm-aviso error${grande ? ' grande' : ''}`} data-fallo={f.n}>
           💥 <b>{nameOf(s, room.players, f.por)}</b> jugó el <b>{f.n}</b>, pero {Object.entries(f.quien || {}).map(([u, c], i, xs) => (
             <span key={u}>{i > 0 && (i === xs.length - 1 ? ' y ' : ', ')}<b>{nom(u)}</b> {u === uid ? 'tenías' : 'tenía'} {numeros(c).join(', ')}</span>
           ))}. Se descartan y perdéis 1 vida.
         </p>
       )}
-      {s.alto && s.phase === 'concentrar' && <p class={`tm-aviso${grande ? ' grande' : ''}`}>✋ <b>{nameOf(s, room.players, s.alto)}</b> ha dicho «¡Alto!»: a concentrarse otra vez.</p>}
+      {s.alto && s.phase === 'concentrar' && <p class={`tm-aviso${grande ? ' grande' : ''}`}>✋ <b>{nameOf(s, room.players, s.alto)}</b> ha dicho «¡Alto!». Cuando estéis, otra cuenta atrás.</p>}
       {s.rechazo && !s.prop && <p class="tm-aviso">✦ {nameOf(s, room.players, s.rechazo)} no quiso usar la estrella.</p>}
       {s.phase === 'estrella' && <p class={`tm-aviso${grande ? ' grande' : ''}`}>✦ ¡Estrella ninja! Cada uno descarta su carta más baja…</p>}
     </>
@@ -130,11 +176,12 @@ export function Pila({ s, room, grande }) {
   const pila = pilaDe(s.pila);
   const top = pila.at(-1);
   const est = L.cartasEstrella(s);
-  const fase = s.phase === 'concentrar' ? 'Concentración' : s.phase === 'play' ? '¡A jugar!' : '';
+  const fase = s.phase === 'concentrar' ? 'Preparados' : s.phase === 'cuenta' ? 'Cuenta atrás' : s.phase === 'play' ? '¡A jugar!' : '';
   return (
     <section class={`card tm-pila${grande ? ' grande' : ''}`}>
       <div class="tm-pila-centro">
-        {top ? <Carta n={top.n} grande boca={s.ciego} quien={nameOf(s, room.players, top.uid)} />
+        {s.phase === 'cuenta' ? <CuentaAtras s={s} />
+          : top ? <Carta n={top.n} grande boca={s.ciego} quien={nameOf(s, room.players, top.uid)} />
           : <div class="tm-carta grande vacia"><span class="tm-num">·</span></div>}
         <div class="tm-pila-info">
           <span class="label">{fase}</span>
@@ -150,21 +197,18 @@ export function Pila({ s, room, grande }) {
   );
 }
 
-// Jugadores: cuántas cartas tiene cada uno y si ha puesto la mano
+// Jugadores: cuántas cartas tiene cada uno
 export function Jugadores({ s, room, uid, grande }) {
   return (
     <ol class={`tm-jugadores${grande ? ' grande' : ''}`}>
       {orderOf(s).map((u) => {
         const q = quedan(s, u);
         const off = room.players?.[u]?.online === false;
-        const listo = s.phase === 'concentrar' && s.listos?.[u];
-        const espera = s.phase === 'concentrar' && q > 0 && !listo;
         const voto = s.prop?.si?.[u];
         return (
-          <li key={u} class={`${listo ? 'listo' : ''}${espera ? ' espera' : ''}${off ? ' off' : ''}`} data-jugador={nameOf(s, room.players, u)}>
+          <li key={u} class={`${q ? '' : 'sin'}${off ? ' off' : ''}`} data-jugador={nameOf(s, room.players, u)}>
             <span class="tm-nombre">{nameOf(s, room.players, u)}{u === uid && <em> tú</em>}</span>
             <span class="tm-datos">
-              {s.phase === 'concentrar' && q > 0 && <span>{listo ? '✋' : '…'}</span>}
               {s.prop && q > 0 && <span title="Estrella">{voto ? '✦ sí' : '✦ ?'}</span>}
               <span class="tm-quedan" title="Cartas en la mano">🂠 {q}</span>
             </span>
@@ -175,49 +219,38 @@ export function Jugadores({ s, room, uid, grande }) {
   );
 }
 
-// Mi mano, la mano en la mesa, jugar, ¡Alto! y estrellas
+// Mi mano (todas las cartas, de menor a mayor; solo se puede jugar la primera), la cuenta atrás,
+// ¡Alto! y estrellas
 function MiZona({ net, code, s, uid, mano, room }) {
   const [busy, setBusy] = useState(false);
-  const [bloqueo, setBloqueo] = useState(false);
-  // Tras empezar a jugar, un momento sin poder tocar la carta (para no jugarla sin querer)
-  useEffect(() => {
-    if (s.phase !== 'play') return;
-    navigator.vibrate?.(120);
-    setBloqueo(true);
-    const t = setTimeout(() => setBloqueo(false), 600);
-    return () => clearTimeout(t);
-  }, [s.phase]);
+  useEffect(() => { if (s.phase === 'play') navigator.vibrate?.(120); }, [s.phase]);
   if (!mano) return <p class="hint center">Recibiendo tus cartas…</p>;
   const resto = L.manoRestante(mano, s, uid);
   const act = (p) => { setBusy(true); p.finally(() => setBusy(false)); };
-  const listo = !!s.listos?.[uid];
   const prop = s.prop;
   const yoVote = prop?.si?.[uid];
+  const juego = s.phase === 'play';
+  // Hasta 4 cartas, en una fila; con más, en dos filas
+  const cols = resto.length <= 4 ? Math.max(resto.length, 3) : Math.ceil(resto.length / 2);
   return (
-    <section class={`card tm-mano${s.phase === 'play' && resto.length ? ' activa' : ''}`}>
+    <section class={`card tm-mano${juego && resto.length ? ' activa' : ''}`}>
       {!resto.length ? <p class="tm-vacia">Ya no te quedan cartas. 🧘</p> : (
         <>
-          <div class="tm-mi">
-            {s.phase === 'play' ? (
-              <button class="tm-carta grande jugar" data-act="jugar" data-carta={resto[0]} disabled={busy || bloqueo}
-                onClick={() => act(A.jugar(net, code, mano))}>
-                <span class="tm-num">{resto[0]}</span><span class="tm-toca">toca para jugar</span>
-              </button>
-            ) : <Carta n={resto[0]} grande />}
-            {resto.length > 1 && (
-              <div class="tm-resto"><span class="hint">Después:</span>{resto.slice(1).map((n) => <Carta key={n} n={n} mini />)}</div>
-            )}
+          <div class="tm-abanico" style={{ '--cols': cols }} data-mano={resto.join(',')}>
+            {resto.map((n, i) => (i === 0 && juego
+              ? <Carta key={n} n={n} clase="jugar" data-act="jugar" disabled={busy} onClick={() => act(A.jugar(net, code, mano))} />
+              : <Carta key={n} n={n} clase={i === 0 ? 'siguiente' : 'espera'} />))}
           </div>
-          {s.phase === 'concentrar' && (
-            <button class={`btn btn-big tm-btn-mano${listo ? ' puesta' : ' btn-primary'}`} data-act="listo" disabled={busy}
-              onClick={() => act(A.listo(net, code, !listo))}>
-              {listo ? '✋ Mano en la mesa… (quitar)' : '✋ Pongo la mano'}
-            </button>
-          )}
+          <p class="hint center tm-ayuda-mano">{juego ? 'Toca tu carta más baja (la primera) para jugarla.' : 'Solo se juega la más baja, la primera.'}</p>
         </>
       )}
+      {s.phase === 'concentrar' && !prop && (
+        <button class="btn btn-primary btn-big" data-act="vamos" disabled={busy} onClick={() => act(A.empezarCuenta(net, code))}>
+          ▶ ¡Vamos! (cuenta atrás)
+        </button>
+      )}
       <div class="tm-acciones">
-        {s.phase === 'play' && (
+        {['play', 'cuenta'].includes(s.phase) && (
           <button class="btn" data-act="alto" disabled={busy} onClick={() => act(A.alto(net, code))}>✋ ¡Alto!</button>
         )}
         {['concentrar', 'play'].includes(s.phase) && resto.length > 0 && !prop && (s.stars || 0) > 0 && (
@@ -339,15 +372,12 @@ function MesaTele({ s, room }) {
     const q = quedan(s, u);
     const mias = pila.filter((c) => c.uid === u);
     const ultima = mias.at(-1);
-    const listo = s.phase === 'concentrar' && s.listos?.[u];
-    const espera = s.phase === 'concentrar' && q > 0 && !listo;
     return {
       id: u,
       nombre: nameOf(s, room.players, u),
-      clase: [listo && 'listo', espera && 'espera', room.players?.[u]?.online === false && 'off', top?.uid === u && 'gana'].filter(Boolean).join(' '),
+      clase: [q === 0 && 'sin', room.players?.[u]?.online === false && 'off', top?.uid === u && 'gana'].filter(Boolean).join(' '),
       datos: (
         <>
-          {s.phase === 'concentrar' && q > 0 && <span>{listo ? '✋' : '…'}</span>}
           {s.prop && q > 0 && <span title="Estrella">{s.prop?.si?.[u] ? '✦ sí' : '✦ ?'}</span>}
           <span title="Cartas en la mano">🂠 {q}</span>
         </>
@@ -363,7 +393,7 @@ function MesaTele({ s, room }) {
   const est = L.cartasEstrella(s);
   const centro = (
     <>
-      <span class="label tm-board-fase">{s.phase === 'concentrar' ? '✋ Concentración' : s.phase === 'play' ? '¡A jugar!' : ''}</span>
+      <span class="label tm-board-fase">{s.phase === 'concentrar' ? 'Preparados…' : s.phase === 'play' ? '¡A jugar!' : ''}</span>
       <span class="tm-cima" data-cima={top && !s.ciego ? top.n : undefined}>{!top ? '·' : s.ciego ? '?' : top.n}</span>
       {top && <span class="tm-cima-quien">la última, de <b>{nameOf(s, room.players, top.uid)}</b></span>}
       <span data-pila={pila.length}>{pila.length} {pila.length === 1 ? 'carta' : 'cartas'} en la pila · quedan {L.cartasEnJuego(s)} en las manos</span>
@@ -375,9 +405,10 @@ function MesaTele({ s, room }) {
 
 export function Tablero({ room }) {
   const s = room.state || {};
-  const enNivel = ['concentrar', 'play', 'estrella'].includes(s.phase);
+  const enNivel = EN_JUEGO.includes(s.phase);
   return (
     <div class="board tm-board">
+      <CuentaAtras s={s} pantalla />
       <div class="board-top">
         <span class="board-round">{s.ciego && '🙈 '}Nivel {s.level} de {s.niveles}</span>
         <Marcador s={s} grande />

@@ -583,24 +583,8 @@ button.ss-carta.sel { transform: translateY(-10px); outline: 3px solid var(--acc
 .tm-aviso { margin: 0; padding: 10px 12px; border-radius: 12px; background: #ffd16614; border: 1px dashed var(--accent); font-size: .95rem; text-align: center; }
 .tm-aviso.error { background: #ff5c7418; border-color: var(--bad); }
 .tm-aviso.grande { font-size: clamp(1.1rem, 2.2vw, 2.2rem); padding: 14px 20px; }
-.tm-carta { all: unset; box-sizing: border-box; position: relative; display: grid; place-items: center; aspect-ratio: 5 / 7; width: 48px;
-  border-radius: 10px; background: linear-gradient(160deg, #8f75ff, #5a3fd6); color: #fff; border: 2px solid #fff3; box-shadow: 0 3px 0 #0005; font-weight: 800; }
-.tm-carta .tm-num { font-size: 1.3rem; line-height: 1; text-shadow: 0 2px 3px #0006; }
-.tm-carta.grande { width: 120px; border-radius: 18px; }
-.tm-carta.grande .tm-num { font-size: 3.4rem; }
-.tm-carta.mini { width: 40px; border-radius: 8px; }
-.tm-carta.mini .tm-num { font-size: 1.05rem; }
-.tm-carta.vacia { background: transparent; border: 2px dashed var(--line); box-shadow: none; color: var(--muted); }
-.tm-carta.bocabajo { background: repeating-linear-gradient(45deg, #2f2b49 0 8px, #3a3560 8px 16px); }
-.tm-dorso { font-size: 2.4rem; color: var(--muted); }
-.tm-carta.mala { background: linear-gradient(160deg, #ff7a8c, #c8324a); outline: 3px solid var(--bad); outline-offset: 2px; }
 
-.tm-carta.fuera { opacity: .45; filter: grayscale(.6); }
 .tm-quien { position: absolute; bottom: -1.6em; left: 50%; transform: translateX(-50%); font-size: .72rem; font-weight: 600; color: var(--muted); white-space: nowrap; max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
-button.tm-carta.jugar { cursor: pointer; width: 150px; outline: 3px solid var(--accent); outline-offset: 3px; transition: transform .1s; display: grid; grid-template-rows: 1fr auto; padding-bottom: 10px; }
-button.tm-carta.jugar:active { transform: scale(.95); }
-button.tm-carta.jugar:disabled { filter: saturate(.5) brightness(.8); outline-color: var(--line); }
-.tm-toca { font-size: .72rem; font-weight: 600; opacity: .85; }
 .tm-pila { display: grid; gap: 10px; }
 .tm-pila-centro { display: flex; gap: 18px; align-items: center; justify-content: center; padding-bottom: 1.6em; }
 .tm-pila-info { display: grid; gap: 4px; }
@@ -609,18 +593,13 @@ button.tm-carta.jugar:disabled { filter: saturate(.5) brightness(.8); outline-co
 .tm-est b { color: var(--accent); }
 .tm-jugadores { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .tm-jugadores li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); }
-.tm-jugadores li.listo { border-color: var(--good); }
-.tm-jugadores li.espera { border-style: dashed; }
 .tm-jugadores li.off { opacity: .55; }
 .tm-jugadores em { color: var(--muted); font-size: .8rem; }
 .tm-datos { display: flex; gap: 12px; color: var(--muted); font-variant-numeric: tabular-nums; font-size: .92rem; }
 .tm-quedan { color: var(--text); font-weight: 700; }
 .tm-mano { display: grid; gap: 14px; }
 .tm-mano.activa { border-color: var(--accent); }
-.tm-mi { display: grid; justify-items: center; gap: 12px; }
-.tm-resto { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
 .tm-vacia { margin: 0; text-align: center; color: var(--muted); }
-.tm-btn-mano.puesta { border-color: var(--good); color: var(--good); }
 .tm-acciones { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .tm-acciones .btn { flex: 1; }
 .tm-voto { padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--accent); display: grid; gap: 8px; text-align: center; }
@@ -635,8 +614,6 @@ button.tm-carta.jugar:disabled { filter: saturate(.5) brightness(.8); outline-co
 .tm-board-main { display: grid; grid-template-columns: 2fr 1fr; gap: clamp(16px, 3vw, 40px); align-items: start; }
 .tm-board-fase { text-align: center; font-size: clamp(1.2rem, 2.4vw, 2.4rem); margin: 0 0 12px; }
 .tm-pila.grande { padding: clamp(16px, 2vw, 32px); font-size: clamp(1.1rem, 1.8vw, 1.8rem); }
-.tm-pila.grande .tm-carta.grande { width: clamp(160px, 18vw, 300px); border-radius: 24px; }
-.tm-pila.grande .tm-num { font-size: clamp(4rem, 9vw, 9rem); }
 .tm-pila.grande .tm-quien { font-size: clamp(1rem, 1.6vw, 1.6rem); }
 .tm-pila.grande .tm-anteriores { font-size: inherit; }
 .tm-pila.grande .tm-pila-info .label { font-size: clamp(.9rem, 1.4vw, 1.4rem); }
@@ -645,8 +622,6 @@ button.tm-carta.jugar:disabled { filter: saturate(.5) brightness(.8); outline-co
 .tm-jugadores.grande li { font-size: clamp(1rem, 1.8vw, 1.8rem); padding: 10px 16px; }
 .tm-jugadores.grande .tm-datos { font-size: inherit; }
 .tm-board-fin { display: grid; gap: 16px; justify-items: center; text-align: center; font-size: clamp(1.1rem, 2vw, 2rem); }
-.tm-revelada.grande .tm-carta { width: clamp(60px, 6vw, 100px); }
-.tm-revelada.grande .tm-num { font-size: clamp(1.6rem, 2.6vw, 2.6rem); }
 @media (max-width: 800px) { .tm-board-main { grid-template-columns: 1fr; } }
 
 /* ---------- Secret Hitler ---------- */
@@ -798,7 +773,6 @@ button.sh-pol { cursor: pointer; transition: transform .1s; }
 .ss-orden, .tm-cuantas { font-size: .75em; color: var(--muted); }
 .ss-mesa-redonda .ss-titular { font-size: 1.2em; }
 .tm-jugada .tm-carta { width: 100%; }
-.tm-jugada .tm-num { font-size: 2.2em; }
 .mr-centro .tm-cima { font-size: 2.2em; font-weight: 800; line-height: 1; color: var(--accent); }
 .mr-centro .tm-cima-quien, .mr-centro .tm-est { font-size: .85em; color: var(--muted); }
 .mr-centro .label { font-size: .8em; }
@@ -1069,3 +1043,47 @@ button.sf-carta.sel { transform: translateY(-10px); outline: 3px solid var(--acc
 .tele-box { text-align: center; display: grid; gap: clamp(12px, 2vw, 28px); justify-items: center; }
 .tele .board-code { font-size: clamp(4rem, 16vw, 14rem); }
 .tele-help { margin: 0; max-width: 32ch; font-size: clamp(1.1rem, 2.2vw, 2.2rem); }
+
+/* The Mind: cartas negras con resplandor (al estilo del juego) y cuenta atrás */
+.tm-carta { all: unset; box-sizing: border-box; position: relative; display: grid; place-items: center; aspect-ratio: 5 / 7; width: 52px;
+  container-type: inline-size; border-radius: 9% / 6.5%; border: 1px solid #000; color: #0a0a0a; overflow: visible;
+  background: radial-gradient(ellipse 60% 48% at 50% 50%, #ffffff 0%, #e8f0ff 14%, #9db8ea 30%, #3b5288 48%, #141a2e 70%, #07080d 100%);
+  box-shadow: 0 4px 10px #0008, inset 0 0 0 1px #ffffff14; }
+.tm-carta .tm-num { font-family: 'Rubik Distressed', var(--marker); font-size: 50cqw; line-height: 1; letter-spacing: -.04em;
+  text-shadow: 0 0 2cqw #fff, 0 0 6cqw #dce8ff, 0 0 12cqw #9fbaff; }
+.tm-esq { position: absolute; color: #fff; font-family: system-ui, sans-serif; font-weight: 500; font-size: 13cqw; line-height: 1; }
+.tm-esq.si { top: 6cqw; left: 7cqw; } .tm-esq.sd { top: 6cqw; right: 7cqw; }
+.tm-esq.ii { bottom: 6cqw; left: 7cqw; transform: rotate(180deg); } .tm-esq.id { bottom: 6cqw; right: 7cqw; transform: rotate(180deg); }
+.tm-carta.mini .tm-esq { display: none; }
+.tm-carta.grande { width: 130px; }
+.tm-carta.mini { width: 42px; }
+.tm-carta.vacia { background: transparent; border: 2px dashed var(--line); box-shadow: none; color: var(--muted); }
+.tm-carta.vacia .tm-num { text-shadow: none; }
+.tm-carta.bocabajo { background: radial-gradient(ellipse 55% 42% at 50% 50%, #ffffff 0%, #dfe8ff 12%, #7d9be0 28%, #263a6b 46%, #111522 68%, #07080d 100%); }
+.tm-dorso::after { content: '?'; font-family: 'Rubik Distressed', var(--marker); font-size: 40cqw; color: #ff7a2f; text-shadow: 0 0 6cqw #fff8; }
+.tm-carta.mala { background: radial-gradient(ellipse 60% 48% at 50% 50%, #fff 0%, #ffd9df 16%, #ff7a8c 34%, #8e1f33 56%, #1c0a10 100%); outline: 3px solid var(--bad); outline-offset: 2px; }
+.tm-carta.fuera { opacity: .45; filter: grayscale(.6); }
+/* Mano: todas las cartas de menor a mayor, en una o dos filas */
+.tm-abanico { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 8px; justify-items: center; }
+.tm-abanico .tm-carta { width: 100%; max-width: 130px; }
+.tm-abanico .tm-carta.espera { opacity: .72; filter: saturate(.7); }
+.tm-abanico .tm-carta.siguiente { outline: 2px dashed var(--line); outline-offset: 3px; }
+button.tm-carta.jugar { cursor: pointer; outline: 3px solid var(--accent); outline-offset: 3px; transition: transform .1s; animation: tm-latido 1.6s ease-in-out infinite; }
+button.tm-carta.jugar:active { transform: scale(.94); }
+button.tm-carta.jugar:disabled { filter: brightness(.7); animation: none; }
+@keyframes tm-latido { 0%, 100% { box-shadow: 0 4px 10px #0008, 0 0 0 0 #ffd16666; } 50% { box-shadow: 0 4px 10px #0008, 0 0 18px 4px #ffd16699; } }
+.tm-ayuda-mano { margin: 0; }
+.tm-jugadores li.sin { opacity: .6; }
+.tm-pila.grande .tm-carta.grande { width: clamp(160px, 18vw, 300px); }
+.tm-revelada.grande .tm-carta { width: clamp(60px, 6vw, 100px); }
+.mr-centro .tm-cima { font-family: 'Rubik Distressed', var(--marker); font-weight: 400; color: #fff; text-shadow: 0 0 10px #9fbaff, 0 0 24px #5c7fd6; }
+/* Cuenta atrás: en el móvil, en el sitio de la pila; en la tele, a pantalla completa con zoom */
+.tm-cuenta { display: grid; place-items: center; width: 130px; aspect-ratio: 5 / 7; overflow: hidden; }
+.tm-cuenta-num { font-family: 'Rubik Distressed', var(--marker); font-size: 6rem; line-height: 1; color: #0a0a0a; white-space: nowrap;
+  text-shadow: 0 0 4px #fff, 0 0 14px #dce8ff, 0 0 30px #9fbaff; animation: tm-zoom 1s ease-out both; }
+.tm-cuenta.pantalla { position: fixed; inset: 0; z-index: 60; width: auto; aspect-ratio: auto;
+  background: radial-gradient(ellipse 45% 55% at 50% 50%, #ffffff 0%, #e6eeff 14%, #8fade6 32%, #2f4579 52%, #10142a 75%, #05060b 100%); }
+.tm-cuenta.pantalla .tm-cuenta-num { font-size: min(70vh, 60vw); text-shadow: 0 0 1vh #fff, 0 0 4vh #e6eeff, 0 0 10vh #9fbaff; }
+.tm-cuenta.pantalla[data-cuenta="0"] .tm-cuenta-num { font-size: min(40vh, 30vw); }
+@keyframes tm-zoom { 0% { transform: scale(.2); opacity: 0; } 22% { transform: scale(1.08); opacity: 1; } 70% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tm-cuenta-num, button.tm-carta.jugar { animation: none; } }

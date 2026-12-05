@@ -38,9 +38,16 @@ let { st, m } = nivel(2, { u0: [10, 60], u1: [20, 30], u2: [5, 90] });
 assert.equal(st.phase, 'concentrar');
 no(L.jugar(st, 'u2', m.u2), 'no se juega concentrando');
 // Concentración: hacen falta todos
-st = L.listo(st, 'u0'); st = L.listo(st, 'u1'); assert.equal(st.phase, 'concentrar');
-st = L.listo(st, 'u1', false); st = L.listo(st, 'u2'); assert.equal(st.phase, 'concentrar');
-st = L.listo(st, 'u1'); assert.equal(st.phase, 'play');
+// Cuenta atrás: cualquiera la lanza; solo la última cuenta da paso al juego
+no(L.empezarCuenta(st, 'nadie'), 'solo jugadores');
+st = L.empezarCuenta(st, 'u0'); assert.equal(st.phase, 'cuenta'); assert.equal(st.cuenta, 1);
+no(L.empezarCuenta(st, 'u1'), 'ya hay una');
+no(L.jugar(st, 'u2', m.u2), 'no se juega durante la cuenta');
+let pa = L.alto(st, 'u2'); assert.equal(pa.phase, 'concentrar', '¡Alto! también para la cuenta');
+no(L.finCuenta(pa, 'u0', 1), 'cuenta parada');
+pa = L.empezarCuenta(pa, 'u1'); no(L.finCuenta(pa, 'u0', 1), 'cuenta vieja'); assert.equal(L.finCuenta(pa, 'u0', 2).phase, 'play');
+st = L.finCuenta(st, 'u1', 1); assert.equal(st.phase, 'play');
+no(L.finCuenta(st, 'u2', 1), 'una sola vez');
 
 // Solo se juega la carta más baja
 st = L.jugar(st, 'u2', m.u2); assert.equal(L.cima(st).n, 5);
@@ -56,7 +63,7 @@ assert.deepEqual(L.manoRestante(m.u1, f, 'u1'), []);
 no(L.fallo(f, 'u1', m.u1), 'no se repite');
 no(L.fallo(f, 'u2', m.u2), 'el 90 no es más bajo');
 // Queda el 90 de u2: concentrar y jugar → nivel superado con recompensa (nivel 2: estrella)
-st = L.listo(f, 'u2'); assert.equal(st.phase, 'play', 'solo concentra quien tiene cartas');
+st = L.finCuenta(L.empezarCuenta(f, 'u0'), 'u2', f.cuenta + 1); assert.equal(st.phase, 'play');
 st = L.jugar(st, 'u2', m.u2);
 assert.equal(st.phase, 'nivel'); assert.equal(st.stars, 2); assert.equal(st.premio, 'estrella');
 
@@ -144,5 +151,11 @@ const sinU2 = jug(3); delete sinU2.u2;
 let rep = L.afterPlayerLeft({ ...st, phase: 'play' }, sinU2, 'u2'); assert.equal(L.orderOf(rep).length, 2); assert.equal(rep.retry, 1);
 const solo = { u0: jug(1).u0 };
 assert.equal(L.afterPlayerLeft({ ...st, phase: 'play' }, solo, 'u1').phase, 'lobby');
+
+// Un error durante la cuenta atrás (alguien con la conexión lenta) también cuenta
+({ st, m } = nivel(1, { u0: [50], u1: [20], u2: [90] }));
+st = L.jugar({ ...st, phase: 'play' }, 'u0', m.u0);
+st = { ...st, phase: 'cuenta', cuenta: 3 };
+st = L.fallo(st, 'u1', m.u1); assert.equal(st.phase, 'concentrar'); assert.equal(st.lives, 2);
 
 console.log('The Mind: lógica OK');
