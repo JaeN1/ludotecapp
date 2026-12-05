@@ -43,7 +43,7 @@ const anadir = (txt, ns) => [...numeros(txt), ...ns].join(',');
 
 export const roundKey = (s) => `${s.gameId}-${s.ciego ? 'c' : 'n'}${s.level}-${s.retry ?? 0}`;
 export const nameOf = (s, players, uid) => players?.[uid]?.name || s?.names?.[uid] || '¿?';
-export const EN_NIVEL = ['deal', 'concentrar', 'play', 'estrella'];
+export const EN_NIVEL = ['deal', 'concentrar', 'cuenta', 'play', 'estrella'];
 
 // Cartas que ya no están en la mano de un jugador
 function fuera(s, uid) {
@@ -124,24 +124,31 @@ export function repartir(s, azar = Math.random) {
 // Tras escribir las manos secretas, quien reparte abre el nivel: primero, concentración
 export function startLevel(s, uid) {
   if (!s || s.phase !== 'deal' || s.dealer !== uid) return undefined;
-  return { ...s, phase: 'concentrar', dealer: null, pila: '', desc: null, est: null, listos: null, fallo: null, prop: null, pend: null, alto: null, resultado: null };
+  return { ...s, phase: 'concentrar', dealer: null, pila: '', desc: null, est: null, fallo: null, prop: null, pend: null, alto: null, resultado: null };
 }
 
 // ---------- concentración ----------
 
-// «Pongo la mano en la mesa» (o la quito). Cuando la han puesto todos los que tienen cartas, se juega.
-export function listo(s, uid, v = true) {
-  if (!s || s.phase !== 'concentrar' || !orderOf(s).includes(uid)) return undefined;
-  const listos = { ...(s.listos || {}) };
-  if (v) listos[uid] = true; else delete listos[uid];
-  if (conCartas(s).every((u) => listos[u])) return { ...s, phase: 'play', listos: null, alto: null, prop: null };
-  return { ...s, listos };
+// Antes de jugar (al empezar el nivel, tras un error, un «¡Alto!» o una estrella) el equipo espera
+// preparado ('concentrar'). Cualquiera lanza la cuenta atrás (5…1, en grande en la tele) y al terminar
+// se juega. `cuenta` numera cada cuenta atrás para que solo la última pueda dar paso al juego.
+export const SEGUNDOS_CUENTA = 5;
+
+export function empezarCuenta(s, uid) {
+  if (!s || s.phase !== 'concentrar' || s.prop || !orderOf(s).includes(uid)) return undefined;
+  return { ...s, phase: 'cuenta', cuenta: (s.cuenta || 0) + 1, alto: null, rechazo: null };
 }
 
-// «¡Alto!»: se para el juego y todos vuelven a concentrarse
+// La cuenta atrás ha llegado a 0 en algún móvil: ¡a jugar!
+export function finCuenta(s, uid, n) {
+  if (!s || s.phase !== 'cuenta' || s.cuenta !== n || !orderOf(s).includes(uid)) return undefined;
+  return { ...s, phase: 'play' };
+}
+
+// «¡Alto!»: se para el juego (o la cuenta atrás) y todos vuelven a prepararse
 export function alto(s, uid) {
-  if (!s || s.phase !== 'play' || !orderOf(s).includes(uid)) return undefined;
-  return { ...s, phase: 'concentrar', listos: null, alto: uid, fallo: null };
+  if (!s || !['play', 'cuenta'].includes(s.phase) || !orderOf(s).includes(uid)) return undefined;
+  return { ...s, phase: 'concentrar', alto: uid, fallo: null };
 }
 
 // ---------- jugar ----------
@@ -163,7 +170,7 @@ export function jugar(s, uid, mano) {
 // El equipo pierde 1 vida por cada carta mal jugada (aunque varios tuvieran cartas más bajas)
 // y se descartan todas las cartas más bajas que esa. Después, a concentrarse otra vez.
 export function fallo(s, uid, mano) {
-  if (!s || s.ciego || !['concentrar', 'play', 'estrella'].includes(s.phase) || !orderOf(s).includes(uid)) return undefined;
+  if (!s || s.ciego || !['concentrar', 'cuenta', 'play', 'estrella'].includes(s.phase) || !orderOf(s).includes(uid)) return undefined;
   const top = cima(s);
   if (!top) return undefined;
   const bajas = manoRestante(mano, s, uid).filter((n) => n < top.n);
@@ -180,10 +187,10 @@ export function fallo(s, uid, mano) {
     fallos: nuevo ? (s.fallos || 0) + 1 : s.fallos || 0,
     lives: nuevo ? s.lives - 1 : s.lives,
   };
-  if (st.lives <= 0) return { ...st, phase: 'gameEnd', ganado: false, listos: null, prop: null, pend: null };
+  if (st.lives <= 0) return { ...st, phase: 'gameEnd', ganado: false, prop: null, pend: null };
   // Durante el descarte de una estrella se sigue con ella; si no, a concentrarse otra vez
   const fase = s.phase === 'estrella' ? 'estrella' : 'concentrar';
-  return cerrarSiCompleto({ ...st, phase: fase, listos: nuevo ? null : (s.listos || null), alto: null, prop: nuevo ? null : (s.prop || null) });
+  return cerrarSiCompleto({ ...st, phase: fase, alto: null, prop: nuevo ? null : (s.prop || null) });
 }
 
 // ---------- estrella ninja ----------
@@ -201,7 +208,7 @@ export function votarEstrella(s, uid, si) {
   const votos = { ...(s.prop.si || {}), [uid]: true };
   if (!conCartas(s).every((u) => votos[u])) return { ...s, prop: { ...s.prop, si: votos }, rechazo: null };
   // Todos de acuerdo: cada móvil descarta bocarriba su carta más baja (descartarEstrella)
-  return { ...s, phase: 'estrella', stars: s.stars - 1, prop: null, rechazo: null, pend: conCartas(s).join(','), estrellas: (s.estrellas || 0) + 1, listos: null, alto: null };
+  return { ...s, phase: 'estrella', stars: s.stars - 1, prop: null, rechazo: null, pend: conCartas(s).join(','), estrellas: (s.estrellas || 0) + 1, alto: null };
 }
 
 // Cada móvil descarta su carta más baja; cuando lo han hecho todos, a concentrarse
@@ -211,7 +218,7 @@ export function descartarEstrella(s, uid, mano) {
   const pend = lista(s.pend).filter((u) => u !== uid).join(',');
   const st = { ...s, pend: pend || null, est: resto.length ? { ...(s.est || {}), [uid]: anadir(s.est?.[uid], [resto[0]]) } : s.est };
   if (pend) return st;
-  return cerrarSiCompleto({ ...st, phase: 'concentrar', listos: null });
+  return cerrarSiCompleto({ ...st, phase: 'concentrar' });
 }
 
 // Cartas descartadas con estrellas en este nivel (públicas)
@@ -244,14 +251,14 @@ function cerrarSiCompleto(s) {
     const r = fallosCiego(pilaDe(s.pila));
     lives -= r.vidas;
     resultado = { vidas: r.vidas, malas: r.malas.join(','), fuera: r.fuera.join(',') };
-    if (lives <= 0) return { ...s, lives: 0, resultado, phase: 'gameEnd', ganado: true, listos: null, prop: null };
+    if (lives <= 0) return { ...s, lives: 0, resultado, phase: 'gameEnd', ganado: true, prop: null };
   }
   const premio = RECOMPENSAS[s.level] || null;
   let stars = s.stars;
   let premioReal = null;
   if (premio === 'vida' && lives < MAX_VIDAS) { lives += 1; premioReal = 'vida'; }
   if (premio === 'estrella' && stars < MAX_ESTRELLAS) { stars += 1; premioReal = 'estrella'; }
-  const base = { ...s, lives, stars, resultado, premio: premioReal, listos: null, prop: null, pend: null, alto: null };
+  const base = { ...s, lives, stars, resultado, premio: premioReal, prop: null, pend: null, alto: null };
   if (s.ciego) base.ciegoSuperados = (s.ciegoSuperados || 0) + 1;
   if (s.level >= s.niveles) return { ...base, phase: 'gameEnd', ganado: true };
   return { ...base, phase: 'nivel' };

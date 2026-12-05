@@ -1,6 +1,6 @@
 // Ficha de The Mind (Wolfgang Warsch). Cooperativo: todo el equipo contra el mazo.
 // Es ligera a propósito: las pantallas se cargan solo al entrar en una partida.
-import { DEFAULT_SETTINGS, MIN_JUGADORES, startGame, afterPlayerLeft, maxJugadores, conCartas } from './logica.js';
+import { DEFAULT_SETTINGS, MIN_JUGADORES, startGame, afterPlayerLeft, maxJugadores } from './logica.js';
 
 export default {
   id: 'the-mind',
@@ -19,8 +19,8 @@ export default {
     'En el nivel 1 cada uno recibe 1 carta, en el nivel 2, 2 cartas, y así sucesivamente.',
     'Entre todos tenéis que jugar todas las cartas en una pila en orden ascendente. No hay turnos: quien crea que tiene la carta más baja, la juega. Siempre se juega la más baja de tu mano, de una en una.',
     'No se puede decir ni enseñar nada de vuestras cartas: ni números, ni pistas, ni señales. El secreto es el tiempo: cuanto más baja es tu carta, antes deberías jugarla.',
-    'Concentración: antes de cada nivel, cada uno pulsa «Pongo la mano» en su móvil. Cuando todos la han puesto, empieza el nivel. En cualquier momento alguien puede pulsar «¡Alto!» para volver a concentrarse.',
-    'Error: si se juega una carta y alguien tenía una más baja, el equipo pierde 1 vida y se descartan todas las cartas más bajas que esa. La app lo detecta sola. Después, a concentrarse y seguir el mismo nivel.',
+    'Cuenta atrás: al empezar cada nivel (y tras un error, un «¡Alto!» o una estrella) cualquiera pulsa «¡Vamos!» y sale una cuenta atrás 5, 4, 3, 2, 1 en la tele y en los móviles. Al llegar a 0 se puede jugar. En cualquier momento alguien puede pulsar «¡Alto!» para pararlo todo.',
+    'Error: si se juega una carta y alguien tenía una más baja, el equipo pierde 1 vida y se descartan todas las cartas más bajas que esa. La app lo detecta sola. Después, otra cuenta atrás y se sigue el mismo nivel.',
     'Estrella ninja: cualquiera puede proponer usar una. Si todos los que tienen cartas están de acuerdo, cada uno descarta bocarriba su carta más baja.',
     'Al empezar: 2 jugadores, niveles 1–12 y 2 vidas; 3 jugadores, niveles 1–10 y 3 vidas; 4 jugadores, niveles 1–8 y 4 vidas. Siempre 1 estrella ninja.',
     'Extensión casera (opción de sala): 5 jugadores, niveles 1–7 y 4 vidas; 6 jugadores, niveles 1–6 y 4 vidas.',
@@ -45,8 +45,6 @@ export default {
         ? (state.ciego ? `Modo ciego: ${state.ciegoSuperados || 0} niveles` : state.ganado ? '¡Ganada!' : 'Perdida')
         : `${state.ciego ? 'Ciego · ' : ''}Nivel ${state.level} de ${state.niveles}`,
       marcador: vidas,
-      destacados: state.phase === 'concentrar' ? conCartas(state).filter((u) => !state.listos?.[u]) : [],
-      etiquetaDestacado: 'concentrándose',
     };
   },
 };

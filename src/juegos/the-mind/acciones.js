@@ -21,7 +21,8 @@ export async function repartir(net, code) {
   return tx(net, code, (cur) => (cur && L.roundKey(cur) === key ? L.startLevel(cur, net.uid) : undefined));
 }
 
-export const listo = (net, code, v) => tx(net, code, (cur) => L.listo(cur, net.uid, v));
+export const empezarCuenta = (net, code) => tx(net, code, (cur) => L.empezarCuenta(cur, net.uid));
+export const finCuenta = (net, code, n) => tx(net, code, (cur) => L.finCuenta(cur, net.uid, n));
 export const alto = (net, code) => tx(net, code, (cur) => L.alto(cur, net.uid));
 export const jugar = (net, code, mano) => tx(net, code, (cur) => L.jugar(cur, net.uid, mano));
 export const fallo = (net, code, mano) => tx(net, code, (cur) => L.fallo(cur, net.uid, mano));

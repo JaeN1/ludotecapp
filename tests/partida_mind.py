@@ -1,4 +1,4 @@
-"""The Mind: extensión 5–6 en la sala, concentración, niveles, error automático, estrella, ¡Alto!, modo ciego y tele.
+"""The Mind: extensión 5–6 en la sala, cuenta atrás, cartas en abanico, niveles, error automático, estrella, ¡Alto!, modo ciego y tele.
 
 Uso:  npm run build && npx vite preview --port 4175
       python tests/partida_mind.py http://localhost:4175/ [carpeta_capturas]
@@ -21,17 +21,16 @@ def person(ctx, name, url=BASE, vp=None):
     return p
 
 def cartas(p):
-    """Mi carta más baja (grande) y el resto."""
-    grande = p.locator('.tm-mi > .tm-carta').first
-    if not grande.count(): return []
-    return [int(grande.get_attribute('data-carta'))] + [int(x) for x in p.locator('.tm-resto .tm-carta').evaluate_all('els => els.map(e => e.dataset.carta)')]
+    """Mis cartas, de menor a mayor."""
+    m = p.locator('.tm-abanico')
+    if not m.count(): return []
+    return [int(x) for x in m.get_attribute('data-mano').split(',')]
 
-def concentrar(P):
-    for p in P.values(): expect(p.locator('[data-act=listo]').or_(p.locator('.tm-vacia'))).to_be_visible()
-    for p in P.values():
-        b = p.locator('[data-act=listo]')
-        if b.count(): b.click()
-    for p in P.values(): expect(p.locator('[data-act=jugar]').or_(p.locator('.tm-vacia'))).to_be_visible()
+def concentrar(P, quien=None):
+    """Alguien pulsa «¡Vamos!» y se espera a que acabe la cuenta atrás."""
+    for p in P.values(): expect(p.locator('[data-act=vamos]')).to_be_visible()
+    (quien or next(iter(P.values()))).click('[data-act=vamos]')
+    for p in P.values(): expect(p.locator('[data-act=jugar]').or_(p.locator('.tm-vacia'))).to_be_visible(timeout=10000)
 
 def vidas(p): return int(p.locator('.tm-cabecera .tm-vidas').get_attribute('data-vidas'))
 def estrellas(p): return int(p.locator('.tm-cabecera .tm-estrellas').get_attribute('data-estrellas'))
@@ -87,25 +86,29 @@ with sync_playwright() as pw:
     admin.screenshot(path=f'{SHOTS}/tm-00-sala.png')
     admin.click('[data-act=launch]')
 
-    # ---- Nivel 1: concentración y jugar en orden ----
-    for p in P.values(): expect(p.locator('[data-act=listo]')).to_be_visible()
+    # ---- Nivel 1: cuenta atrás y jugar en orden ----
+    for p in P.values(): expect(p.locator('[data-act=vamos]')).to_be_visible()
     expect(P['Ana'].locator('.tm-cabecera')).to_contain_text('Nivel 1 de 10')
     assert vidas(P['Ana']) == 3 and estrellas(P['Ana']) == 1
-    expect(tv.locator('.tm-board-fase')).to_contain_text('Concentración')
+    expect(tv.locator('.tm-board-fase')).to_contain_text('Preparados')
     expect(tv.locator('[data-act=jugar], .tm-mi')).to_have_count(0)
-    P['Ana'].click('[data-act=listo]')
-    expect(P['Ana'].locator('[data-act=listo]')).to_contain_text('quitar')
-    P['Ana'].screenshot(path=f'{SHOTS}/tm-01-concentracion.png')
-    tv.screenshot(path=f'{SHOTS}/tm-02-tele-concentracion.png')
-    for n in ['Beto', 'Carla']: P[n].click('[data-act=listo]')
-    for p in P.values(): expect(p.locator('[data-act=jugar]')).to_be_visible()
+    P['Ana'].screenshot(path=f'{SHOTS}/tm-01-preparados.png')
+    P['Beto'].click('[data-act=vamos]')
+    expect(tv.locator('.tm-cuenta.pantalla')).to_be_visible()
+    expect(tv.locator('.tm-cuenta[data-cuenta="5"], .tm-cuenta[data-cuenta="4"]')).to_be_visible()
+    tv.wait_for_timeout(300); tv.screenshot(path=f'{SHOTS}/tm-02-tele-cuenta.png')
+    expect(P['Ana'].locator('.tm-pila .tm-cuenta')).to_be_visible()
+    expect(P['Ana'].locator('[data-act=jugar]')).to_have_count(0)
+    P['Ana'].screenshot(path=f'{SHOTS}/tm-02b-movil-cuenta.png')
+    for p in P.values(): expect(p.locator('[data-act=jugar]')).to_be_visible(timeout=10000)
+    expect(tv.locator('.tm-cuenta')).to_have_count(0)
     jugar_en_orden(P, 3)
     for p in P.values(): expect(p.get_by_text('¡Nivel superado!')).to_be_visible()
     tv.screenshot(path=f'{SHOTS}/tm-03-tele-nivel.png')
 
     # ---- Nivel 2: error automático (juega primero quien tiene la carta baja más alta) ----
     P['Beto'].click('[data-act=siguiente]')
-    for p in P.values(): expect(p.locator('.tm-mi > .tm-carta')).to_be_visible()
+    for p in P.values(): expect(p.locator('.tm-abanico')).to_be_visible()
     for p in P.values(): assert len(cartas(p)) == 2
     concentrar(P)
     P['Carla'].screenshot(path=f'{SHOTS}/tm-04-jugar.png')
@@ -128,7 +131,7 @@ with sync_playwright() as pw:
         for n in con[1:]: P[n].click('[data-act=estrella-si]')
         a = P['Ana']
         expect(a.locator('.tm-est').or_(a.locator('.tm-fin'))).to_be_visible()
-        expect(a.locator('[data-act=listo]').or_(a.locator('.tm-vacia')).or_(a.locator('.tm-fin'))).to_be_visible()
+        expect(a.locator('[data-act=vamos]').or_(a.locator('.tm-vacia')).or_(a.locator('.tm-fin'))).to_be_visible()
         if a.locator('.tm-est').count(): assert estrellas(P['Ana']) == 0
         else: assert estrellas(P['Ana']) == 1   # la estrella vació las manos: nivel 2 superado y recompensa
     # Terminar el nivel
@@ -142,8 +145,16 @@ with sync_playwright() as pw:
     P['Carla'].click('[data-act=siguiente]')
     concentrar(P)
     P['Beto'].click('[data-act=alto]')
-    for p in P.values(): expect(p.locator('[data-act=listo]')).to_be_visible()
+    for p in P.values(): expect(p.locator('[data-act=vamos]')).to_be_visible()
     expect(P['Ana'].locator('.tm-aviso')).to_contain_text('Beto')
+
+    # ---- Nivel 8 forzado: 8 cartas en dos filas ----
+    editar_estado(P['Ana'], code, "s.phase = 'deal'; s.level = 8; s.dealer = null; s.retry = 9; s.alto = null;")
+    for p in P.values(): expect(p.locator('.tm-abanico .tm-carta')).to_have_count(8)
+    concentrar(P)
+    for p in P.values(): assert cartas(p) == sorted(cartas(p)) and len(cartas(p)) == 8
+    P['Carla'].screenshot(path=f'{SHOTS}/tm-04b-ocho-cartas.png')
+    tv.screenshot(path=f'{SHOTS}/tm-04c-tele-ocho.png')
 
     # ---- Victoria forzada y modo ciego ----
     editar_estado(P['Ana'], code, "s.phase = 'gameEnd'; s.ganado = true; s.level = 10;")
