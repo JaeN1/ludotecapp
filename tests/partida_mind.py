@@ -30,6 +30,12 @@ def concentrar(P, quien=None):
     """Alguien pulsa «¡Vamos!» y se espera a que acabe la cuenta atrás."""
     for p in P.values(): expect(p.locator('[data-act=vamos]')).to_be_visible()
     (quien or next(iter(P.values()))).click('[data-act=vamos]')
+    # La cuenta dura de verdad unos 5 s en todos los móviles (también en el 2.º nivel y siguientes)
+    import time; t0 = time.time()
+    for p in P.values(): expect(p.locator('.tm-pila .tm-cuenta')).to_be_visible()
+    for p in P.values(): expect(p.locator('[data-act=jugar]')).to_have_count(0)
+    expect(next(iter(P.values())).locator('[data-act=jugar]').or_(next(iter(P.values())).locator('.tm-vacia'))).to_be_visible(timeout=10000)
+    assert time.time() - t0 > 4, f'la cuenta atrás ha durado {time.time() - t0:.1f} s'
     for p in P.values(): expect(p.locator('[data-act=jugar]').or_(p.locator('.tm-vacia'))).to_be_visible(timeout=10000)
 
 def vidas(p): return int(p.locator('.tm-cabecera .tm-vidas').get_attribute('data-vidas'))

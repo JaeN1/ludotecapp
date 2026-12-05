@@ -158,4 +158,7 @@ st = L.jugar({ ...st, phase: 'play' }, 'u0', m.u0);
 st = { ...st, phase: 'cuenta', cuenta: 3 };
 st = L.fallo(st, 'u1', m.u1); assert.equal(st.phase, 'concentrar'); assert.equal(st.lives, 2);
 
+// El número de cuenta no vuelve a empezar al pasar de nivel
+assert.equal(L.siguienteNivel({ ...L.startGame(jug(3), {}), phase: 'nivel', cuenta: 4 }, jug(3)).cuenta, 4);
+
 console.log('The Mind: lógica OK');

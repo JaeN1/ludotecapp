@@ -109,7 +109,9 @@ export function useCuenta(s) {
   const [ahora, setAhora] = useState(Date.now());
   const inicio = useRef({});
   const activa = s?.phase === 'cuenta';
-  const id = activa ? `${s.gameId}-${s.cuenta}` : null;
+  // Cada cuenta se identifica por partida, nivel, reparto y número: así una cuenta de un nivel
+  // anterior (con el mismo número) no cuenta como ya terminada
+  const id = activa ? `${L.roundKey(s)}-${s.cuenta}` : null;
   if (id && !inicio.current[id]) inicio.current[id] = Date.now();
   useEffect(() => {
     if (!id) return;
