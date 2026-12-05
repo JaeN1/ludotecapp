@@ -5,19 +5,21 @@
 // asientos: [{ id, nombre, datos?, carta?, clase? }]   centro: lo que va en medio de la mesa
 export function MesaRedonda({ asientos, centro, clase = '' }) {
   const n = asientos.length || 1;
+  // Con muchos jugadores, todo un poco más pequeño para que no se pisen
+  const escala = n <= 4 ? 1 : Math.max(0.6, 1 - (n - 4) * 0.09);
   // Se empieza abajo, repartiendo el hueco a ambos lados (con 2, uno a cada lado; con 4, dos abajo y dos arriba…)
   const angulo = (i) => ((90 + 180 / n + (i * 360) / n) * Math.PI) / 180;
   const en = (i, rx, ry = rx) => {
     const a = angulo(i);
-    return { left: `${50 + rx * 45 * Math.cos(a)}%`, top: `${50 + ry * 42 * Math.sin(a)}%` };
+    return { left: `${50 + rx * 44 * Math.cos(a)}%`, top: `${50 + ry * 42 * Math.sin(a)}%` };
   };
   return (
     <div class="mr-marco">
-    <div class={`mesa-redonda ${clase}`} style={{ '--n': n }}>
+    <div class={`mesa-redonda ${clase}`} style={{ '--n': n, '--escala': escala }}>
       <div class="mr-tapete" />
       {centro && <div class="mr-centro">{centro}</div>}
       {asientos.map((a, i) => (
-        <div key={`c-${a.id}`} class={`mr-hueco${a.carta ? ' con-carta' : ''}`} style={en(i, 0.54, 0.5)} data-hueco={a.nombre}>
+        <div key={`c-${a.id}`} class={`mr-hueco${a.carta ? ' con-carta' : ''}`} style={en(i, 0.64, 0.46)} data-hueco={a.nombre}>
           {a.carta}
         </div>
       ))}

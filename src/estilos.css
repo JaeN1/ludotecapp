@@ -767,27 +767,28 @@ button.sh-pol { cursor: pointer; transition: transform .1s; }
 @media (max-width: 800px) { .sh-board-main { grid-template-columns: 1fr; } }
 
 /* ================= Mesa redonda (tele) ================= */
-.mr-marco { flex: 1; display: grid; place-items: center; }
-/* Lo más grande que quepa: a lo ancho, o a lo alto dejando sitio a la cabecera y los avisos */
-.mesa-redonda { --alto: min(100vw * 9 / 16, 100dvh - 230px); position: relative; width: calc(var(--alto) * 16 / 9); aspect-ratio: 16 / 9; font-size: calc(var(--alto) / 32); }
-.mr-tapete { position: absolute; inset: 9% 9%; border-radius: 50%; border: 3px solid var(--line);
+.mr-marco { flex: 1 1 0; position: relative; min-height: 50dvh; container-type: size; }
+/* La mesa ocupa todo el hueco que deja la cabecera (en la tele, casi toda la pantalla); el texto crece con ella */
+.board:has(.mr-marco) { gap: clamp(6px, 1vw, 16px); padding-bottom: clamp(8px, 1.5vw, 24px); }
+.mesa-redonda { --escala: 1; position: absolute; inset: 0; font-size: calc(clamp(12px, min(3.8cqh, 1.75cqw), 48px) * var(--escala)); }
+.mr-tapete { position: absolute; inset: 11% 13%; border-radius: 50%; border: 3px solid var(--line);
   background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--good) 22%, var(--bg-2)), var(--bg-2) 70%);
   box-shadow: inset 0 0 60px #0007, 0 20px 50px #0006; }
 .mr-centro { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 26%; text-align: center; display: grid; gap: .4em; justify-items: center; }
-.mr-centro p { margin: 0; }
+.mr-centro p { margin: 0; font-size: 1em; }
 .mr-asiento, .mr-hueco { position: absolute; transform: translate(-50%, -50%); }
-.mr-asiento { display: grid; justify-items: center; gap: 2px; padding: .4em .9em; min-width: 7em; text-align: center; border-radius: 14px;
+.mr-asiento { display: grid; justify-items: center; gap: .1em; padding: .35em 1em; min-width: 7em; text-align: center; border-radius: .8em;
   background: var(--card); border: 2px solid var(--line); box-shadow: 0 6px 18px #0006; transition: border-color .2s, box-shadow .2s; }
-.mr-j { font-family: var(--marker); font-size: .85em; color: var(--muted); line-height: 1; }
-.mr-nombre { font-weight: 700; font-size: 1.1em; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mr-datos { display: flex; gap: .7em; font-size: .8em; color: var(--muted); }
+.mr-j { font-family: var(--marker); font-size: .9em; color: var(--muted); line-height: 1; }
+.mr-nombre { font-weight: 700; font-size: 1.35em; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mr-datos { display: flex; gap: .7em; font-size: .95em; color: var(--muted); }
 .mr-asiento.turno { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent), 0 6px 18px #0006; }
 .mr-asiento.turno .mr-j { color: var(--accent); }
 .mr-asiento.gana .mr-nombre { color: var(--accent); }
 .mr-asiento.listo { border-color: var(--good); }
 .mr-asiento.espera { border-style: dashed; }
 .mr-asiento.off { opacity: .5; }
-.mr-hueco { width: 6.5%; display: grid; justify-items: center; }
+.mr-hueco { width: 3.7em; display: grid; justify-items: center; }
 .mr-hueco > * { animation: bajar .35s ease-out; }
 @keyframes bajar { from { opacity: 0; transform: translateY(-30px) scale(1.15); } }
 
@@ -797,8 +798,8 @@ button.sh-pol { cursor: pointer; transition: transform .1s; }
 .ss-orden, .tm-cuantas { font-size: .75em; color: var(--muted); }
 .ss-mesa-redonda .ss-titular { font-size: 1.2em; }
 .tm-jugada .tm-carta { width: 100%; }
-.tm-jugada .tm-num { font-size: clamp(1.4rem, 3vw, 3.2rem); }
-.mr-centro .tm-cima { font-size: 2.8em; font-weight: 800; line-height: 1; color: var(--accent); }
+.tm-jugada .tm-num { font-size: 2.2em; }
+.mr-centro .tm-cima { font-size: 2.2em; font-weight: 800; line-height: 1; color: var(--accent); }
 .mr-centro .tm-cima-quien, .mr-centro .tm-est { font-size: .85em; color: var(--muted); }
 .mr-centro .label { font-size: .8em; }
 .tm-jugada:not(.anterior) .tm-carta { outline: 3px solid var(--accent); outline-offset: 2px; }
