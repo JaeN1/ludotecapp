@@ -92,6 +92,7 @@ export function setupLevel(s, players, level, retry = 0) {
     stars: s.stars,
     ciego: !!s.ciego,
     ciegoSuperados: s.ciegoSuperados || 0,
+    cuenta: s.cuenta || 0, // sigue subiendo entre niveles
     level,
     retry,
     dealer: null,
