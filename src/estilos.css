@@ -341,6 +341,13 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 body.modo-pantalla #app { max-width: none; }
 body.modo-pantalla .top { display: none; }
 body.modo-pantalla .demo-note { display: none; }
+/* Para las teles que bajan el brillo o ponen el salvapantallas al detectar una imagen fija:
+   un resplandor muy suave que recorre el fondo despacio (no molesta y la imagen nunca está quieta) */
+body.modo-pantalla { background: transparent; } /* el fondo lo pone html; así se ve el resplandor */
+body.modo-pantalla::before { content: ''; position: fixed; inset: -20%; z-index: -1; pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, #ffffff0d 0, transparent 35%);
+  animation: pantalla-deriva 47s ease-in-out infinite alternate; }
+@keyframes pantalla-deriva { 0% { transform: translate(-18%, -12%); } 50% { transform: translate(15%, 10%); } 100% { transform: translate(-6%, 16%); } }
 .board { min-height: 100dvh; padding: clamp(16px, 3vw, 48px); display: flex; flex-direction: column; gap: clamp(12px, 2vw, 28px);
   font-size: clamp(16px, 1.6vw, 28px); }
 .board h1 { font-size: clamp(1.6rem, 3.2vw, 3.4rem); margin: 0; }

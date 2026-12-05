@@ -1,5 +1,6 @@
 // Vista de pantalla (#/pantalla/CODIGO): tele o tablet en la mesa. No juega: muestra el tablero público.
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { useSinReposo } from '../nucleo/sinReposo.js';
 import QRCode from 'qrcode';
 import { cargarTablero, fichaDe } from '../juegos/catalogo.js';
 import { enGrupo, grupos } from '../nucleo/asientos.js';
@@ -16,6 +17,7 @@ export function Pantalla({ net, code, rooms, name, loaded }) {
 
   // Modo pantalla: ocupa todo el ancho
   useEffect(() => { document.body.classList.add('modo-pantalla'); return () => document.body.classList.remove('modo-pantalla'); }, []);
+  useSinReposo();
   // Se registra como pantalla pendiente (una sola vez: si el admin la quita, no vuelve a pedirlo)
   const asked = useRef(false);
   const removed = asked.current && room?.host && !screen;

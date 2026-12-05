@@ -1,6 +1,7 @@
 // Vista de tele sin emparejar (#/tv o …/tv): enseña un código de 4 letras en grande.
 // Un socio lo escribe en la sala («📺 Pantallas» → «Conectar tele») y la app la lleva sola a #/pantalla/CODIGO.
 import { useEffect, useState } from 'preact/hooks';
+import { useSinReposo } from '../nucleo/sinReposo.js';
 import { cleanName, nuevoPin } from '../nucleo/salas.js';
 
 export function Tele({ net, name }) {
@@ -9,6 +10,7 @@ export function Tele({ net, name }) {
 
   // Modo pantalla: ocupa todo el ancho y sin cabecera
   useEffect(() => { document.body.classList.add('modo-pantalla'); return () => document.body.classList.remove('modo-pantalla'); }, []);
+  useSinReposo();
 
   // Reserva un código libre en emparejar/{PIN} (se borra solo al desconectarse).
   // Si en 6 s no se confirma, prueba otro código y enseña el motivo.
