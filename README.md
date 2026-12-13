@@ -37,7 +37,7 @@ src/
     red/                   Firebase (firebase.js), modo demo (demo.js), configuración (config.js)
     asientos.js            tipos de asiento: equipos, individual, duelo
     salas.js               abrir, sentarse, lanzar, cambiar de juego, expulsar, cerrar… (común a todos los juegos)
-    ui.jsx                 piezas comunes: asientos, opciones, ventanas, confirmaciones
+    ui.jsx                 piezas comunes: asientos, opciones, ventanas, confirmaciones y `Lienzo` (tele sin scroll)
   biblioteca/Biblioteca.jsx  conectados, salas y catálogo
   sala/Sala.jsx            sala de espera y, al lanzar, el juego
   sala/CambiarJuego.jsx    cambiar de juego sin cerrar la sala (los jugadores se recolocan solos)
@@ -83,6 +83,9 @@ tests/                     reglas (npm run test:rules) y recorrido completo en m
 2. Regístralo en `src/juegos/catalogo.js`.
 3. Juegos de cartas: para la tele, `src/nucleo/MesaRedonda.jsx` sienta a los jugadores alrededor de una mesa
    (J1, J2… a la misma distancia) y pone delante de cada uno la carta que ha bajado (lo usan Seas of Strife, The Mind, Skull King, Prey Another Day y Schadenfreude).
+   Tableros con mucha información: `Lienzo` (`src/nucleo/ui.jsx`) es un lienzo de 1920×1080 que se escala para caber
+   entero en la pantalla, así nunca hay scroll en la tele (muchas le dicen a la página que miden 960×540). Dentro,
+   las medidas van en px del lienzo, no en `vw`. Lo usa Dune (partida y tutorial).
 4. Portada (opcional) para el carrusel de la biblioteca: deja `portada.jpg` (o `.png` / `.webp`) en la carpeta
    del juego, en vertical 3:4 (p. ej. 600×800). Se detecta sola al compilar; si no hay, se dibuja una con el título y el color.
 
@@ -150,7 +153,8 @@ python tests/partida_prey.py http://localhost:4175/        # Prey Another Day: p
 python tests/partida_schaden.py http://localhost:4175/     # Schadenfreude: ronda a 4 con tele, siguiente ronda y fin de partida
 python tests/partida_dune.py http://localhost:4175/        # Dune: 2 contra 2 con tele, una ronda, un móvil sin batería y otro nuevo, victoria al tomar Arrakeen
 python tests/partida_dune_mesa.py http://localhost:4175/   # Dune: 4 personas con un solo móvil para todos
-python tests/partida_dune_tutorial.py http://localhost:4175/ # Dune: tutorial lanzado por el admin (TUT_CAPTURAS=1 guarda la tele y el móvil de cada paso)
+python tests/partida_dune_tutorial.py http://localhost:4175/ # Dune: tutorial lanzado por el admin; cada paso cabe en una tele de 960×540 (TUT_CAPTURAS=1 guarda la tele y el móvil de cada paso)
+python tests/partida_dune_tele.py http://localhost:4175/    # Dune: la tele sin scroll de 960×540 a 1920×1200, con vetos, Tanque, Cono y registro largo
 ```
 
 En modo demo cada pestaña es una persona, y se entra como admin con cualquier usuario y la

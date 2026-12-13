@@ -32,7 +32,8 @@ with sync_playwright() as pw:
     admin.click('text=Entrar como admin'); expect(admin.locator('.badge-admin')).to_be_visible()
     admin.click('.game-open[data-juego="dune"]'); admin.click('[data-open="dune"]')
     code = admin.locator('.room .code').inner_text().strip()
-    tv = person(ctx, 'TV', BASE + f'#/pantalla/{code}', vp={'width': 1920, 'height': 1080})
+    # Muchas teles le dicen a la página que miden 960×540: el tutorial tiene que caber entero sin scroll
+    tv = person(ctx, 'TV', BASE + f'#/pantalla/{code}', vp={'width': 960, 'height': 540} if not TODAS else {'width': 1920, 'height': 1080})
     admin.locator('.room .screen-row button', has_text='Activar').click()
     admin.goto(BASE + f'#/sala/{code}')
 
@@ -65,17 +66,34 @@ with sync_playwright() as pw:
     expect(tv.locator('.dn-diapo-sec')).to_have_text('Batallas')
 
     n = int(tv.locator('.dn-diapo-n').inner_text().split('/')[1])
-    if TODAS:
-        admin.select_option('[data-panel=tutorial] [data-tut=seccion]', 'Introducción')
-        for i in range(n):
-            expect(tv.locator(f'[data-diapo="{i}"]')).to_be_visible()
-            expect(ana.locator(f'[data-diapo="{i}"]')).to_be_visible()
-            tv.wait_for_timeout(80)
+    # Todos los pasos: en la tele cabe todo (sin scroll, nada cortado); con TUT_CAPTURAS=1, además, capturas
+    admin.select_option('[data-panel=tutorial] [data-tut=seccion]', 'Introducción')
+    letras = []
+    for i in range(n):
+        expect(tv.locator(f'[data-diapo="{i}"]')).to_be_visible()
+        expect(ana.locator(f'[data-diapo="{i}"]')).to_be_visible()
+        tv.wait_for_timeout(60)
+        r = tv.evaluate('''() => {
+          const d = document.scrollingElement, f = [];
+          if (d.scrollHeight > innerHeight + 1 || d.scrollWidth > innerWidth + 1) f.push('scroll');
+          const lz = document.querySelector('.tele-lienzo').getBoundingClientRect();
+          if (lz.top < -1 || lz.left < -1 || lz.bottom > innerHeight + 1 || lz.right > innerWidth + 1) f.push('lienzo fuera');
+          for (const el of document.querySelectorAll('.dn-tut-tele .dn-diapo, .dn-tut-tele .dn-diapo-texto, .dn-tut-tele .dn-diapo-cuerpo'))
+            if (el.scrollHeight > el.clientHeight + 1) f.push('cortado ' + el.className);
+          const h2 = document.querySelector('.dn-tut-tele h2');
+          if (h2.scrollWidth > h2.clientWidth + 1) f.push('título ancho');
+          return { f, tam: getComputedStyle(document.querySelector('.dn-tut-tele .dn-diapo-texto')).fontSize };
+        }''')
+        letras.append(r['tam'])
+        if r['f']: errors.append(f'tele, paso {i + 1}: {r["f"]}')
+        if TODAS:
             tv.screenshot(path=f'{SHOTS}/tut-tele-{i + 1:02d}.png')
             ana.evaluate('window.scrollTo(0, 0)')
             if i == 0: ana.add_style_tag(content='.top{position:static !important}')
             ana.screenshot(path=f'{SHOTS}/tut-movil-{i + 1:02d}.png', full_page=True)
-            if i < n - 1: admin.click('[data-panel=tutorial] [data-tut=sig]')
+        if i < n - 1: admin.click('[data-panel=tutorial] [data-tut=sig]')
+    print('letra del texto en la tele (px del lienzo):', sorted(set(letras), key=lambda x: float(x[:-2])))
+    if TODAS:
         admin.add_style_tag(content='.top{position:static !important}')  # cabecera fija fuera de la captura de página entera
         admin.screenshot(path=f'{SHOTS}/tut-admin.png', full_page=True)
 

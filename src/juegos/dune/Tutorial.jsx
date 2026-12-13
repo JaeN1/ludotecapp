@@ -1,7 +1,7 @@
 // Tutorial de Dune: el admin pasa los pasos (sentado o desde la sala) y la tele y los móviles los siguen.
 // Cada móvil puede mirar pasos anteriores por su cuenta; cuando el admin avanza, vuelve a seguirle.
-import { useEffect, useState } from 'preact/hooks';
-import { BotonConfirmar } from '../../nucleo/ui.jsx';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { BotonConfirmar, Lienzo } from '../../nucleo/ui.jsx';
 import { volverALaSala, cambiarOpcion } from '../../nucleo/salas.js';
 import * as L from './logica.js';
 import { PASOS_TUTORIAL, SECCIONES, REGLAMENTO } from './tutorial.js';
@@ -16,8 +16,21 @@ async function terminar(net, code) {
 }
 const organiza = (net, room) => !!(net.member || (room?.host && room.host === net.uid));
 
+// En la tele, la letra del texto baja de 34 a 22 px hasta que cabe entero (los pasos largos)
+function useCabe(ref, activo, paso) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!activo || !el) return;
+    let t = 34;
+    el.style.setProperty('--tam', `${t}px`);
+    while (t > 22 && el.scrollHeight > el.clientHeight + 1) { t -= 2; el.style.setProperty('--tam', `${t}px`); }
+  }, [activo, paso]);
+}
+
 export function Diapo({ i, grande = false }) {
   const p = PASOS_TUTORIAL[Math.max(0, Math.min(N - 1, i))];
+  const texto = useRef(null);
+  useCabe(texto, grande, i);
   return (
     <article class={`dn-diapo${grande ? ' grande' : ''}`} data-diapo={i}>
       <header class="dn-diapo-cab">
@@ -28,7 +41,7 @@ export function Diapo({ i, grande = false }) {
       <h2>{p.titulo}</h2>
       <div class="dn-diapo-cuerpo">
         <div class="dn-diapo-fig"><Figura id={p.fig} /></div>
-        <div class="dn-diapo-texto">
+        <div class="dn-diapo-texto" ref={texto}>
           <ul>{p.puntos.map((t, k) => <li key={k}>{t}</li>)}</ul>
           {p.app && <p class="dn-diapo-app">📱 {p.app}</p>}
           {p.pag && !grande && (
@@ -90,9 +103,9 @@ export function TutorialMovil({ net, code, room }) {
 // Tele
 export function TutorialTele({ room }) {
   return (
-    <div class="board dn-board dn-tut-tele">
+    <Lienzo class="dn-tut-tele">
       <Diapo i={room.state?.tut || 0} grande />
-    </div>
+    </Lienzo>
   );
 }
 

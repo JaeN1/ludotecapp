@@ -1,7 +1,7 @@
 // Pantallas de Dune: La guerra de Arrakis (compañero de mesa).
 // Móviles: la ronda paso a paso, dados, marcadores, Líderes, ayuda de batalla y chuleta. Tele: todo lo público.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { BotonConfirmar } from '../../nucleo/ui.jsx';
+import { BotonConfirmar, Lienzo } from '../../nucleo/ui.jsx';
 import * as L from './logica.js';
 import * as A from './acciones.js';
 import {
@@ -24,6 +24,7 @@ function useAhora(activo) {
   const [t, setT] = useState(Date.now());
   useEffect(() => {
     if (!activo) return undefined;
+    setT(Date.now()); // al empezar (p. ej. un Cono) la hora tiene que ser la de ahora, no la de cuando se abrió la pantalla
     const i = setInterval(() => setT(Date.now()), 1000);
     return () => clearInterval(i);
   }, [activo]);
@@ -904,84 +905,139 @@ export function Tablero(props) {
   return props.room.state?.phase === 'tutorial' ? <TutorialTele {...props} /> : <TableroPartida {...props} />;
 }
 
+// Todo cabe en un lienzo de 1920×1080 que se escala a la tele: nunca hay scroll.
+// Izquierda, los dos bandos con sus dados; centro, las pistas y las últimas jugadas; derecha, la especia, vetos y Líderes.
 function TableroPartida({ room }) {
   const s = useMemo(() => L.norm(room.state || {}), [room.state]);
   const ahora = useAhora(!!s.cono);
   const conoActivo = s.cono && ahora < s.cono.hasta;
   const enTanque = ORDEN_LIDERES.filter((id) => s.lideres[id].e === 'tanque');
   const gastadas = ORDEN_LIDERES.filter((id) => s.lideres[id].e === 'activo' && s.lideres[id].g);
+  const vetos = ORDEN_IMPERIO.filter((m) => s.vetos[m]);
+  const jugando = s.phase === 'juego' && s.paso !== 'prep';
   return (
-    <div class="board dn-board">
-      <div class="board-top dn-board-top">
-        <span class="board-round">{s.paso === 'prep' ? 'Preparación' : `Ronda ${s.ronda}`}</span>
-        {s.phase === 'juego' && s.paso !== 'prep' && <span class="dn-board-paso">{NOMBRE_PASO[s.paso]}</span>}
-        {s.phase === 'juego' && s.paso === 'acciones' && <span class={`dn-turno dn-turno-${s.turno} grande`}>Turno: {FACCIONES[s.turno].nombre}</span>}
-      </div>
-      {s.phase === 'gameEnd' && (
-        <div class={`dn-board-fin dn-fin-${s.fin?.f}`}>
-          <h1>🏆 ¡Ganan los {FACCIONES[s.fin?.f]?.nombre}!</h1>
-          <p>{s.fin?.motivo}</p>
-          {s.objRevelado && <p>Objetivo Atreides: {ORDEN_PRESCIENCIA.map((m) => `${PRESCIENCIA[m].nombre} ${s.objRevelado[m]}`).join(' · ')}</p>}
+    <Lienzo class="dn-tele">
+      <header class="dn-tele-top">
+        <span class="dn-tele-ronda">{s.paso === 'prep' ? 'Preparación' : `Ronda ${s.ronda}`}</span>
+        <span class="dn-tele-paso">{jugando ? NOMBRE_PASO[s.paso] : ''}</span>
+        {s.phase === 'juego' && s.paso === 'acciones' && <span class={`dn-turno dn-turno-${s.turno} dn-tele-turno`}>Turno: {FACCIONES[s.turno].nombre}</span>}
+      </header>
+      <div class="dn-tele-main">
+        <div class="dn-tele-col">
+          {['A', 'H'].map((x) => <BandoTele key={x} s={s} x={x} room={room} />)}
         </div>
-      )}
-      <div class="dn-board-main">
-        <div class="dn-board-col">
-          {['A', 'H'].map((x) => (
-            <div key={x} class={`dn-board-fac dn-board-fac-${x}${s.paso === 'acciones' && s.turno === x ? ' turno' : ''}`}>
-              <h2>{FACCIONES[x].nombre} <small>{L.dadosPuestos(s, x) ? `${L.sinUsar(s, x)} dado${L.sinUsar(s, x) === 1 ? '' : 's'} sin usar` : (s.paso === 'dados' ? 'apuntando tirada…' : '')}</small></h2>
-              {(s.comp[x] ? FACCIONES[x].subs : [FACCIONES[x].subs[0]]).map((sub) => (
-                <div key={sub} class="dn-board-sub">
-                  <span class="dn-board-sub-n">{s.comp[x] ? `${SUBS[sub].icono} ${SUBS[sub].nombre}` : `Tablero ${FACCIONES[x].nombre}`}</span>
-                  <div class="dn-dados">
-                    {L.listaDados(s, x).filter((d) => !s.comp[x] || d.p === sub).map((d) => <Dado key={d.k} d={d} f={x} />)}
-                  </div>
-                </div>
-              ))}
-              <p class="dn-board-extra">✶ BG {s.bg[x]} · 🤫 {s.conos[x]}{x === 'A' ? ` · Presciencia ${s.reclamadas}/${MAX_PRESCIENCIA_RONDA}` : ''}</p>
-              <p class="dn-board-moviles">📱 {movilesDe(room, x).join(' · ') || 'ningún móvil'}</p>
-            </div>
-          ))}
-        </div>
-        <div class="dn-board-col">
-          <div class="dn-board-track">
-            <h2>Supremacía <b>{s.sup}</b>/{MAX_SUPREMACIA}</h2>
+        <div class="dn-tele-col">
+          <section class="dn-tele-panel">
+            <h2>Supremacía Harkonnen <b>{s.sup}</b><small>/{MAX_SUPREMACIA}</small></h2>
             <Pista valor={s.sup} max={MAX_SUPREMACIA} hitos={HITOS_SUPREMACIA} color={FACCIONES.H.color} />
-          </div>
-          <div class="dn-board-track">
-            <h2>Presciencia</h2>
+            <p class="dn-tele-nota">1 Thufir · 4 y 7 BG Atreides · 6 Feyd · 10 victoria</p>
+          </section>
+          <section class="dn-tele-panel">
+            <h2>Presciencia Atreides</h2>
             {ORDEN_PRESCIENCIA.map((m) => (
-              <div key={m} class="dn-pres-fila">
+              <div key={m} class="dn-tele-pres">
                 <span style={{ color: PRESCIENCIA[m].color }}>{PRESCIENCIA[m].nombre} <b>{s.pres[m]}</b></span>
                 <Pista valor={s.pres[m]} max={MAX_PRESCIENCIA} hitos={HITOS_PRESCIENCIA} color={PRESCIENCIA[m].color} />
               </div>
             ))}
-            <p class="hint">3: Chani · Paul-Muad’Dib · R. M. Jessica — 6: Alia — 8: Atómicas{s.atomicas ? ` (☢ ${ATOMICAS[s.atomicas].nombre})` : ''}</p>
-          </div>
+            <p class="dn-tele-nota">3 Chani · Paul-Muad’Dib · R. M. Jessica — 6 Alia — 8 Atómicas{s.atomicas ? ` (☢ ${ATOMICAS[s.atomicas].nombre})` : ''}</p>
+          </section>
+          <section class="dn-tele-panel dn-tele-log">
+            <h2>Últimas jugadas</h2>
+            <ul>{s.log.slice(-12).reverse().map((t, i) => <li key={s.log.length - i}>{t}</li>)}</ul>
+          </section>
         </div>
-        <div class="dn-board-col">
-          <div class="dn-board-track">
-            <h2>La especia debe manar</h2>
-            <Especia s={s} grande />
-            <p class="hint">Reserva de especia: {s.reserva ? '1' : '—'}</p>
-            {ORDEN_IMPERIO.filter((m) => s.vetos[m]).map((m) => <p key={m} class="dn-veto grande">⛔ {IMPERIO[m].nombre}: {IMPERIO[m].veto}</p>)}
-          </div>
-          {(enTanque.length > 0 || gastadas.length > 0) && (
-            <div class="dn-board-track">
-              <h2>Líderes</h2>
-              {enTanque.map((id) => <p key={id}>🧪 {LIDERES[id].nombre}: Tanque, faltan {s.lideres[id].t}</p>)}
-              {gastadas.length > 0 && <p class="hint">Cartas gastadas: {gastadas.map((id) => LIDERES[id].nombre).join(', ')}</p>}
-            </div>
+        <div class="dn-tele-col">
+          <section class="dn-tele-panel">
+            <h2>La especia debe manar <small>· reserva {s.reserva ? '1' : '—'}</small></h2>
+            <EspeciaTele s={s} />
+          </section>
+          {vetos.length > 0 && (
+            <section class="dn-tele-panel dn-tele-vetos">
+              <h2>Vetos</h2>
+              {vetos.map((m) => <p key={m}>⛔ <b>{IMPERIO[m].corto}:</b> {IMPERIO[m].vetoTele}</p>)}
+            </section>
           )}
-          <ol class="dn-board-log">{s.log.slice(-6).reverse().map((t, i) => <li key={i}>{t}</li>)}</ol>
+          {(enTanque.length > 0 || gastadas.length > 0) && (
+            <section class="dn-tele-panel dn-tele-lideres">
+              <h2>Líderes</h2>
+              {enTanque.map((id) => <p key={id}><b>{LIDERES[id].nombre}</b> en el Tanque: faltan {s.lideres[id].t}</p>)}
+              {gastadas.length > 0 && <p class="dn-tele-nota">Cartas gastadas: {gastadas.map((id) => LIDERES[id].nombre).join(', ')}</p>}
+            </section>
+          )}
         </div>
       </div>
+      {s.phase === 'gameEnd' && (
+        <div class={`dn-tele-fin dn-fin-${s.fin?.f}`}>
+          <div>
+            <h1>🏆 ¡Ganan los {FACCIONES[s.fin?.f]?.nombre}!</h1>
+            <p>{s.fin?.motivo}</p>
+            {s.objRevelado && <p>Objetivo Atreides: {ORDEN_PRESCIENCIA.map((m) => `${PRESCIENCIA[m].nombre} ${s.objRevelado[m]}`).join(' · ')}</p>}
+          </div>
+        </div>
+      )}
       {conoActivo && (
-        <div class={`dn-board-cono dn-cono-${s.cono.f}`}>
+        <div class={`dn-tele-cono dn-cono-${s.cono.f}`}>
           <span>🤫</span>
           <h1>Cono de silencio · {FACCIONES[s.cono.f].nombre}</h1>
           <b>{mmss(s.cono.hasta - ahora)}</b>
         </div>
       )}
-    </div>
+    </Lienzo>
+  );
+}
+
+// Un bando en la tele: sus dados por subfacción, tokens, Conos y qué móviles lo llevan
+function BandoTele({ s, x, room }) {
+  const puestos = L.dadosPuestos(s, x);
+  const libres = L.sinUsar(s, x);
+  const subs = s.comp[x] ? FACCIONES[x].subs : [FACCIONES[x].subs[0]];
+  const dados = L.listaDados(s, x);
+  const moviles = movilesDe(room, x);
+  return (
+    <section class={`dn-tele-fac dn-tele-fac-${x}${s.paso === 'acciones' && s.turno === x ? ' turno' : ''}`}>
+      <header>
+        <h2>{FACCIONES[x].nombre}</h2>
+        <span class="dn-tele-libres">{puestos ? `${libres} dado${libres === 1 ? '' : 's'} sin usar` : (s.paso === 'dados' ? 'apuntando tirada…' : '')}</span>
+        <span class="dn-tele-fichas">✶ BG {s.bg[x]} · 🤫 {s.conos[x]}</span>
+      </header>
+      {subs.map((sub) => {
+        const suyos = dados.filter((d) => !s.comp[x] || d.p === sub);
+        return (
+          <div key={sub} class="dn-tele-sub">
+            <span class="dn-tele-sub-n"><i>{SUBS[sub].icono}</i>{s.comp[x] ? SUBS[sub].nombre : `Tablero ${FACCIONES[x].nombre}`}</span>
+            <div class="dn-tele-dados">
+              {suyos.length ? suyos.map((d) => <Dado key={d.k} d={d} f={x} />) : <span class="dn-tele-vacio">sin dados</span>}
+            </div>
+          </div>
+        );
+      })}
+      <footer>
+        <span class="dn-tele-moviles">📱 {moviles.join(' · ') || 'ningún móvil'}</span>
+        {x === 'A' && <span>Presciencia esta ronda {s.reclamadas}/{MAX_PRESCIENCIA_RONDA}</span>}
+      </footer>
+    </section>
+  );
+}
+
+// La especia en la tele, girada: una fila por dato y una columna por casilla (la activa, resaltada)
+function EspeciaTele({ s }) {
+  const fila = L.filaActiva(s);
+  const datos = [['Dados', 'dados'], ['Cosechadoras', 'cosechadoras'], ['Ornitópteros', 'ornitopteros'], ['Alas', 'alas']];
+  const celda = (i) => `${i === fila ? 'activa' : ''}${i === FILA_FONDO ? ' fondo' : ''}`;
+  return (
+    <table class="dn-tele-especia">
+      <tbody>
+        {datos.map(([t, k]) => (
+          <tr key={k}><th>{t}</th>{FILAS_ESPECIA.map((e, i) => <td key={i} class={celda(i)}>{e[k]}</td>)}</tr>
+        ))}
+        {ORDEN_IMPERIO.map((m) => (
+          <tr key={m} class={`imp${s.vetos[m] ? ' veto' : ''}`}>
+            <th>{s.vetos[m] ? '⛔ ' : ''}{IMPERIO[m].corto}</th>
+            {FILAS_ESPECIA.map((e, i) => <td key={i} class={celda(i)}>{s.imp[m] === i ? '◆' : ''}</td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
