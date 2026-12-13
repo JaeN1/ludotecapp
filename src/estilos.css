@@ -341,6 +341,9 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 body.modo-pantalla #app { max-width: none; }
 body.modo-pantalla .top { display: none; }
 body.modo-pantalla .demo-note { display: none; }
+/* Lienzo de tele (nucleo/ui.jsx · Lienzo; no confundir con .lienzo de Artista falso): tamaño fijo escalado para caber entero, sin scroll */
+.tele-marco { position: fixed; inset: 0; overflow: hidden; }
+.tele-lienzo { position: absolute; left: 50%; top: 50%; transform-origin: center; box-sizing: border-box; overflow: hidden; }
 /* Para las teles que bajan el brillo o ponen el salvapantallas al detectar una imagen fija:
    un resplandor muy suave que recorre el fondo despacio (no molesta y la imagen nunca está quieta) */
 body.modo-pantalla { background: transparent; } /* el fondo lo pone html; así se ve el resplandor */

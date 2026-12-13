@@ -99,9 +99,9 @@ with sync_playwright() as pw:
     gastar_uno(carla)
     expect(beto.locator('[data-act=poder]')).to_be_enabled()
     beto.click('[data-act=poder]')
-    expect(tv.locator('.dn-board-top .dn-turno')).to_contain_text('Harkonnen')
+    expect(tv.locator('.dn-tele-top .dn-turno')).to_contain_text('Harkonnen')
     def turno_tele():
-        t = tv.locator('.dn-board-top .dn-turno').all_inner_texts()
+        t = tv.locator('.dn-tele-top .dn-turno').all_inner_texts()
         return t[0] if t else ''
     for i in range(40):
         antes = turno_tele()
@@ -146,11 +146,11 @@ with sync_playwright() as pw:
 
     # ---- Presciencia y victoria al tomar Arrakeen ----
     ana.click('[data-mas=rec-k]'); ana.click('[data-act=reclamar]')
-    expect(tv.locator('.dn-board-log')).to_contain_text('Carta de Presciencia')
+    expect(tv.locator('.dn-tele-log')).to_contain_text('Carta de Presciencia')
     ana.locator('.dn-eventos button', has_text='Arrakeen').click()
     ana.locator('.dn-eventos button', has_text='¿Arrakeen destruido?').click()
     expect(carla.locator('.dn-fin')).to_contain_text('Ganan los Atreides')
-    expect(tv.locator('.dn-board-fin')).to_contain_text('Objetivo Atreides')
+    expect(tv.locator('.dn-tele-fin')).to_contain_text('Objetivo Atreides')
     tv.screenshot(path=f'{SHOTS}/dn-07-tele-fin.png')
     carla.screenshot(path=f'{SHOTS}/dn-08-fin.png', full_page=True)
 

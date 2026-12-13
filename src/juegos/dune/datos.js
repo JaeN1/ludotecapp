@@ -71,9 +71,9 @@ export const FILAS_ESPECIA = [
 ];
 export const FILA_FONDO = FILAS_ESPECIA.length - 1;
 export const IMPERIO = {
-  choam: { nombre: 'CHOAM', corto: 'CHOAM', veto: 'El límite de apilamiento de las Legiones Harkonnen baja a 5 unidades (las que sobren se retiran al momento).' },
-  guild: { nombre: 'Cofradía Espacial', corto: 'Cofradía', veto: 'Los Harkonnen no pueden hacer Exploración con Ornitópteros.' },
-  land: { nombre: 'Landsraad', corto: 'Landsraad', veto: 'Los Harkonnen no pueden descartar cartas de Planificación para añadir dados de combate.' },
+  choam: { nombre: 'CHOAM', corto: 'CHOAM', veto: 'El límite de apilamiento de las Legiones Harkonnen baja a 5 unidades (las que sobren se retiran al momento).', vetoTele: 'Legiones Harkonnen de 5 unidades como máximo' },
+  guild: { nombre: 'Cofradía Espacial', corto: 'Cofradía', veto: 'Los Harkonnen no pueden hacer Exploración con Ornitópteros.', vetoTele: 'Harkonnen sin Exploración con Ornitópteros' },
+  land: { nombre: 'Landsraad', corto: 'Landsraad', veto: 'Los Harkonnen no pueden descartar cartas de Planificación para añadir dados de combate.', vetoTele: 'Harkonnen sin descartar Planificación por dados de combate' },
 };
 export const ORDEN_IMPERIO = ['choam', 'guild', 'land'];
 

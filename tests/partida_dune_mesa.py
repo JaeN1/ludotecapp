@@ -56,8 +56,8 @@ with sync_playwright() as pw:
     expect(m.locator('.dn-acciones .dn-dado-H:not([disabled])')).to_have_count(8)
     m.screenshot(path=f'{SHOTS}/dn-mesa-acciones.png', full_page=True)
     m.locator('.dn-acciones .dn-dado:not([disabled])').first.click(); m.click('[data-gastar=accion]')
-    expect(tv.locator('.dn-board-top .dn-turno')).to_contain_text('Atreides')
-    expect(tv.locator('.dn-board-fac-A .dn-board-moviles')).to_contain_text('Mesa')
+    expect(tv.locator('.dn-tele-top .dn-turno')).to_contain_text('Atreides')
+    expect(tv.locator('.dn-tele-fac-A .dn-tele-moviles')).to_contain_text('Mesa')
 
     # Ver el objetivo exige confirmar
     m.click('[data-tab=marcadores]')

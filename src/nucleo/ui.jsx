@@ -45,6 +45,29 @@ export function BotonPantallaCompleta({ flotante }) {
   );
 }
 
+// Lienzo de tamaño fijo (1920×1080 por defecto) que se escala para caber entero en la pantalla.
+// En la tele se ve todo sin scroll y con la misma distribución, sea cual sea su resolución
+// o el tamaño que el navegador de la tele le diga a la página (muchas dicen 960×540).
+export function Lienzo({ ancho = 1920, alto = 1080, class: cls = '', children }) {
+  const calcular = () => Math.min(window.innerWidth / ancho, window.innerHeight / alto) || 1;
+  const [k, setK] = useState(calcular);
+  useEffect(() => {
+    const on = () => setK(calcular());
+    on();
+    window.addEventListener('resize', on);
+    window.visualViewport?.addEventListener('resize', on);
+    return () => { window.removeEventListener('resize', on); window.visualViewport?.removeEventListener('resize', on); };
+  }, [ancho, alto]);
+  return (
+    <div class="tele-marco">
+      <div class={`tele-lienzo ${cls}`} data-escala={k.toFixed(3)}
+        style={{ width: `${ancho}px`, height: `${alto}px`, transform: `translate(-50%, -50%) scale(${k})` }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function Mensaje({ title, text, action }) {
   return (
     <main class="screen center">
