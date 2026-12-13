@@ -1094,3 +1094,6 @@ button.tm-carta.jugar:disabled { filter: brightness(.7); animation: none; }
 .tm-cuenta.pantalla[data-cuenta="0"] .tm-cuenta-num { font-size: min(40vh, 30vw); }
 @keyframes tm-zoom { 0% { transform: scale(.2); opacity: 0; } 22% { transform: scale(1.08); opacity: 1; } 70% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tm-cuenta-num, button.tm-carta.jugar { animation: none; } }
+/* Sala cerrada en la tele: el botón ya tiene el foco y se ve bien desde el sofá */
+.fuera .btn:focus { outline: 3px solid #fff; outline-offset: 4px; }
+.fuera .actions { justify-content: center; max-width: 520px; }

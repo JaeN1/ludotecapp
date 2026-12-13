@@ -22,8 +22,8 @@ function parseRoute() {
   const h = location.hash.replace(/^#\/?/, '');
   const m = h.match(/^sala\/([A-Za-z0-9]{6})/);
   if (m) return { sala: cleanCode(m[1]) };
-  const t = h.match(/^pantalla\/([A-Za-z0-9]{6})/);
-  if (t) return { pantalla: cleanCode(t[1]) };
+  const t = h.match(/^pantalla\/([A-Za-z0-9]{6})(\/tele)?/);
+  if (t) return { pantalla: cleanCode(t[1]), tele: !!t[2] }; // …/tele: llegó desde #/tv (sabe volver allí)
   if (/^tv\/?$/i.test(h)) return { tv: true };
   if (/^[A-Za-z0-9]{6}$/.test(h)) return { sala: cleanCode(h) }; // enlaces antiguos #CODIGO
   if (!h && /\/tv\/?$/i.test(location.pathname)) return { tv: true }; // …/ludotecapp/tv
@@ -85,7 +85,7 @@ export function App() {
   useEffect(() => {
     if (!rooms || !net) return;
     const sc = Object.entries(rooms).find(([, r]) => r?.screens?.[net.uid]?.approved);
-    if (sc && route.pantalla !== sc[0]) { location.hash = `#/pantalla/${sc[0]}`; return; }
+    if (sc && route.pantalla !== sc[0]) { location.hash = `#/pantalla/${sc[0]}${route.tv || route.tele ? '/tele' : ''}`; return; }
     for (const [code, r] of Object.entries(rooms)) {
       const ph = phaseOf(r);
       const prev = phases.current[code];
@@ -126,7 +126,7 @@ export function App() {
       {route.tv
         ? <Tele net={net} name={name} />
         : route.pantalla
-        ? <Pantalla net={net} code={route.pantalla} rooms={rooms || {}} loaded={rooms !== undefined} name={name} />
+        ? <Pantalla net={net} code={route.pantalla} tele={route.tele} rooms={rooms || {}} loaded={rooms !== undefined} name={name} />
         : route.sala
         ? <Sala net={net} code={route.sala} rooms={rooms || {}} loaded={rooms !== undefined} name={name} />
         : <Biblioteca net={net} name={name} online={online} rooms={rooms || {}} onViewing={setViewing} />}

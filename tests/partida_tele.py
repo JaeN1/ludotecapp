@@ -1,4 +1,5 @@
 """Tele con código corto: la tele abre #/tv sin escribir nombre, enseña 4 letras y el admin las escribe en la sala.
+Al cerrar la sala, la tele ofrece «Volver al inicio» (con el foco ya puesto) y saca un código nuevo para otra sala.
 
 Uso:  npm run build && npx vite preview --port 4175
       python tests/partida_tele.py http://localhost:4175/ [carpeta_capturas]
@@ -43,5 +44,33 @@ with sync_playwright() as pw:
     expect(admin.locator('.room .screen-row')).to_contain_text('activa')
     admin.screenshot(path=f'{SHOTS}/tele-2-admin.png')
     tv.screenshot(path=f'{SHOTS}/tele-3-sala.png')
+    assert tv.url.endswith(f'#/pantalla/{code}/tele'), tv.url
+
+    # El admin cierra la sala → la tele lo dice y el botón «Volver al inicio» ya tiene el foco (OK del mando = Enter)
+    admin.click('.room button:has-text("Cerrar sala")'); admin.click('.room button:has-text("¿Cerrar para todos?")')
+    expect(tv.get_by_role('heading', name='Sala cerrada')).to_be_visible()
+    volver = tv.locator('[data-act=volver-tele]')
+    expect(volver).to_have_text('Volver al inicio')
+    expect(volver).to_be_focused()
+    tv.screenshot(path=f'{SHOTS}/tele-4-cerrada.png')
+    tv.keyboard.press('Enter')
+    expect(pin_el).to_have_text(__import__('re').compile(r'^[A-HJKMNP-Z2-9]{4}$'))
+    assert tv.url.endswith('#/tv'), tv.url
+    pin2 = pin_el.inner_text().strip()
+
+    # Nueva sala con el código nuevo de la tele
+    admin.click('.game-open[data-juego="triangulacion"]'); admin.click('[data-open="triangulacion"]')
+    code2 = admin.locator('.room .code').inner_text().strip()
+    admin.fill('.room .pair-tv input', pin2); admin.click('.room [data-act=pair-tv]')
+    expect(tv.locator('.board-code')).to_have_text(code2)
+    assert tv.url.endswith(f'#/pantalla/{code2}/tele'), tv.url
+
+    # Una pantalla abierta con el enlace directo (sin pasar por #/tv): vuelve a LudotecAPP o se pasa a modo tele
+    otra = ctx.new_page(); otra.set_viewport_size({'width': 1280, 'height': 720})
+    otra.on('pageerror', lambda e: errors.append(f'otra: {e}'))
+    otra.goto(BASE + '#/pantalla/ZZZZZZ')
+    expect(otra.get_by_role('heading', name='Sala cerrada')).to_be_visible()
+    expect(otra.locator('[data-act=volver]')).to_be_focused()
+    expect(otra.locator('[data-act=volver-tele]')).to_have_text('Usar como tele (código nuevo)')
     br.close()
 print('ERRORES:', errors or 'ninguno'); print('OK tele')
