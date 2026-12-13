@@ -1,7 +1,7 @@
 // Vista de una sala (#/sala/CODIGO): espera con asientos y, al lanzar, el juego correspondiente.
 import { useEffect, useState } from 'preact/hooks';
 import QRCode from 'qrcode';
-import { cargarJuego, fichaDe } from '../juegos/catalogo.js';
+import { cargarJuego, cargarPanelSala, fichaDe } from '../juegos/catalogo.js';
 import { CambiarJuego } from './CambiarJuego.jsx';
 import { sePuedeLanzar, faltan } from '../nucleo/asientos.js';
 import { cambiarJuego, cambiarOpcion, expulsar, aprobarPantalla, emparejarTele, quitarPantalla, convertirEnPantalla, lanzar, levantarse, phaseOf, sentarse, volverALaSala } from '../nucleo/salas.js';
@@ -11,6 +11,7 @@ export function Sala({ net, code, rooms, name, loaded }) {
   const room = rooms?.[code];
   const ficha = room ? fichaDe(room.game) : null;
   const [Juego, setJuego] = useState(null);
+  const [Panel, setPanel] = useState(null);
   const [secret, setSecret] = useState(undefined);
   const [error, setError] = useState('');
   const me = room?.players?.[net.uid];
@@ -20,6 +21,9 @@ export function Sala({ net, code, rooms, name, loaded }) {
   useEffect(() => { if (me) return net.presenceOnline(`rooms/${code}/players/${net.uid}`); }, [code, !!me]);
   // El componente va con su id: si se cambia de juego, no se pinta el anterior con el estado del nuevo
   useEffect(() => { if (ficha) cargarJuego(ficha.id).then((C) => setJuego({ id: ficha.id, C })); }, [ficha?.id]);
+  // Panel para organizadores fuera de los asientos (solo si el juego lo tiene)
+  const organiza = net.member || (room?.host && room.host === net.uid);
+  useEffect(() => { if (ficha && organiza) cargarPanelSala(ficha.id).then((P) => setPanel({ id: ficha.id, P })); }, [ficha?.id, organiza]);
 
   const act = (p) => Promise.resolve(p).then(() => setError('')).catch((e) => setError(e.message || String(e)));
 
@@ -47,6 +51,10 @@ export function Sala({ net, code, rooms, name, loaded }) {
         <div class="big-code">{code}</div>
         <Compartir link={link} code={code} titulo={ficha.titulo} />
       </section>
+
+      {phase !== 'lobby' && canLaunch && Panel?.id === ficha.id && Panel.P && (
+        <Panel.P net={net} code={code} room={room} ficha={ficha} />
+      )}
 
       {playing && <p class="hint center">La partida ya ha empezado.{ficha.entrarConLaPartidaEmpezada ? ' Si queda un asiento libre, puedes sentarte y unirte.' : ''}</p>}
 
@@ -76,7 +84,7 @@ export function Sala({ net, code, rooms, name, loaded }) {
           {canLaunch ? (
             <button class="btn btn-primary btn-big" data-act="launch" disabled={!sePuedeLanzar(room.players, ficha, room.settings)}
               onClick={() => act(lanzar(net, code, room, ficha))}>
-              {sePuedeLanzar(room.players, ficha, room.settings) ? 'Lanzar partida' : faltan(room.players, ficha, room.settings)}
+              {sePuedeLanzar(room.players, ficha, room.settings) ? (ficha.textoLanzar?.({ ...(ficha.opcionesPorDefecto || {}), ...(room.settings || {}) }) || 'Lanzar partida') : faltan(room.players, ficha, room.settings)}
             </button>
           ) : <p class="hint center">{me ? 'Esperando a que el organizador lance la partida…' : 'Elige asiento para jugar.'}</p>}
         </section>

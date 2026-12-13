@@ -8,8 +8,9 @@ import secretHitler from './secret-hitler/ficha.js';
 import skullKing from './skull-king/ficha.js';
 import preyAnotherDay from './prey-another-day/ficha.js';
 import schadenfreude from './schadenfreude/ficha.js';
+import dune from './dune/ficha.js';
 
-export const FICHAS = [triangulacion, artistaFalso, wavelength, seasOfStrife, theMind, secretHitler, skullKing, preyAnotherDay, schadenfreude];
+export const FICHAS = [triangulacion, artistaFalso, wavelength, seasOfStrife, theMind, secretHitler, skullKing, preyAnotherDay, schadenfreude, dune];
 
 // Las pantallas de cada juego se cargan solo al entrar en una partida suya
 const CARGADORES = {
@@ -22,6 +23,7 @@ const CARGADORES = {
   'skull-king': () => import('./skull-king/index.jsx'),
   'prey-another-day': () => import('./prey-another-day/index.jsx'),
   schadenfreude: () => import('./schadenfreude/index.jsx'),
+  dune: () => import('./dune/index.jsx'),
 };
 
 // Portadas para el carrusel: basta con dejar `portada.jpg` (o .png / .webp) en la carpeta del juego
@@ -34,3 +36,6 @@ export const cargarJuego = (id) => CARGADORES[id || 'triangulacion']().then((m) 
 
 // Tablero para las pantallas (tele, iPad…). Si el juego no tiene, se usa uno genérico.
 export const cargarTablero = (id) => CARGADORES[id || 'triangulacion']().then((m) => m.Tablero || null);
+
+// Panel opcional para los organizadores que ven la partida desde fuera de los asientos (p. ej. el tutorial de Dune)
+export const cargarPanelSala = (id) => CARGADORES[id || 'triangulacion']().then((m) => m.PanelSala || null);
