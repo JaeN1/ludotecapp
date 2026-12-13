@@ -306,7 +306,7 @@ h2 small, h4 small { color: var(--muted); font-weight: 500; }
 .seat-col { background: var(--bg-2); border-radius: 12px; padding: 10px; }
 .seat-col ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
 .seat-col li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.seat-col .pname { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.seat-col .pname { flex: 1 0 auto; max-width: calc(100% - 16px); overflow-wrap: anywhere; }
 .seat-col em { font-style: normal; font-size: .72rem; color: var(--accent); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; margin-left: 4px; }
 .seat-col .btn { width: 100%; }
 .seat-col .link { padding: 2px 4px; font-size: .8rem; }
