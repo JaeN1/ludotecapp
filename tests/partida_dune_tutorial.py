@@ -73,8 +73,10 @@ with sync_playwright() as pw:
             tv.wait_for_timeout(80)
             tv.screenshot(path=f'{SHOTS}/tut-tele-{i + 1:02d}.png')
             ana.evaluate('window.scrollTo(0, 0)')
+            if i == 0: ana.add_style_tag(content='.top{position:static !important}')
             ana.screenshot(path=f'{SHOTS}/tut-movil-{i + 1:02d}.png', full_page=True)
             if i < n - 1: admin.click('[data-panel=tutorial] [data-tut=sig]')
+        admin.add_style_tag(content='.top{position:static !important}')  # cabecera fija fuera de la captura de página entera
         admin.screenshot(path=f'{SHOTS}/tut-admin.png', full_page=True)
 
     # Terminar: la sala vuelve a espera con el modo Partida
