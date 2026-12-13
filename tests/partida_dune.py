@@ -1,5 +1,7 @@
-"""Dune: La guerra de Arrakis (compañero de mesa): 2 contra 2 con tele.
-Preparación con Objetivo secreto, una ronda completa (dados, acciones, cosecha) y victoria Atreides al tomar Arrakeen.
+"""Dune: La guerra de Arrakis (compañero de mesa): 2 contra 2 con tele, un móvil por persona.
+Preparación con Objetivo secreto, una ronda completa (dados, acciones, cosecha), un móvil Atreides que
+se queda sin batería (su compañero sigue y entra otro móvil, que recibe el objetivo solo) y victoria
+Atreides al tomar Arrakeen.
 
 Uso:  npm run build && npx vite preview --port 4175
       python tests/partida_dune.py http://localhost:4175/ [carpeta_capturas]
@@ -44,9 +46,10 @@ with sync_playwright() as pw:
     expect(tv.locator('.board-code')).to_have_text(code)
 
     P = {}
-    for n, t in [('Ana', 'HA'), ('Beto', 'FR'), ('Carla', 'HH'), ('Dani', 'CO')]:
+    for n, t in [('Ana', 'A'), ('Beto', 'A'), ('Carla', 'H'), ('Dani', 'H')]:
         P[n] = person(ctx, n); P[n].click(f'.room [data-sit={t}]')
         expect(P[n].locator(f'.room .seat-{t}')).to_contain_text(n)
+    expect(admin.locator('[data-opt=jugA]')).to_have_value('2')
     admin.click('[data-act=launch]')
     ana, beto, carla, dani = P['Ana'], P['Beto'], P['Carla'], P['Dani']
 
@@ -98,8 +101,8 @@ with sync_playwright() as pw:
     beto.click('[data-act=poder]')
     expect(tv.locator('.dn-board-top .dn-turno')).to_contain_text('Harkonnen')
     def turno_tele():
-        t = tv.locator('.dn-board-top .dn-turno')
-        return t.inner_text() if t.count() else ''
+        t = tv.locator('.dn-board-top .dn-turno').all_inner_texts()
+        return t[0] if t else ''
     for i in range(40):
         antes = turno_tele()
         if not antes: break
@@ -129,13 +132,19 @@ with sync_playwright() as pw:
     expect(ana.locator('.dn-vetos')).to_contain_text('Cofradía')
     expect(ana.locator('.dn-vetos')).to_contain_text('Landsraad')
     expect(ana.locator('.dn-ronda h2')).to_have_text('Final de la ronda')
-    ana.click('[data-act=ronda]')
+    # ---- Ana se queda sin batería: Beto lleva todo el bando y entra otro móvil Atreides ----
+    # (con Firebase, onDisconnect marca el móvil «sin conexión» en la tele; el modo demo no llega a escribirlo al cerrar)
+    ana.close(run_before_unload=True)
+    beto.click('[data-act=ronda]')
     expect(carla.locator('.dn-cab h1')).to_have_text('Ronda 2')
     carla.click('[data-act=siguiente]')
     expect(carla.locator('.dn-info')).to_contain_text('tiran 7')
+    ana = person(ctx, 'Ana tablet', BASE + f'#/sala/{code}'); ana.click('[data-sit=A]')
+    ana.click('[data-tab=marcadores]')
+    expect(ana.locator('[data-objetivo]')).to_contain_text('/4', timeout=10000)
+    ana.screenshot(path=f'{SHOTS}/dn-09-movil-nuevo.png', full_page=True)
 
     # ---- Presciencia y victoria al tomar Arrakeen ----
-    ana.click('[data-tab=marcadores]')
     ana.click('[data-mas=rec-k]'); ana.click('[data-act=reclamar]')
     expect(tv.locator('.dn-board-log')).to_contain_text('Carta de Presciencia')
     ana.locator('.dn-eventos button', has_text='Arrakeen').click()

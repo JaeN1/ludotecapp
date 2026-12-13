@@ -8,29 +8,33 @@ export default {
   id: 'dune',
   titulo: 'Dune: La guerra de Arrakis',
   resumen: 'Compañero de mesa para la guerra del desierto: ronda, dados, Tanque, marcadores, especia y vetos, sin olvidar nada.',
-  jugadores: '2–4 móviles (2 contra 2)',
+  jugadores: '2–4 personas · de 1 a 8 móviles',
   duracion: '2–3 h',
   color: '#d9902f',
 
+  // Los asientos son de móviles: cualquier móvil de un bando lleva todo el bando (si uno se queda
+  // sin batería, sigue otro). Cuántas personas juegan en cada bando va en las opciones de la sala.
   asientos: {
     tipo: 'grupos',
     grupos: [
-      { id: 'HA', label: '🦅 Casa Atreides', min: 0, max: 1 },
-      { id: 'FR', label: '🏜️ Aliados Fremen', min: 0, max: 1 },
-      { id: 'HH', label: '🐂 Casa Harkonnen', min: 0, max: 1 },
-      { id: 'CO', label: '👑 Aliados Corrino', min: 0, max: 1 },
+      { id: 'A', label: '🦅 Móviles Atreides', min: 0, max: 4 },
+      { id: 'H', label: '🐂 Móviles Harkonnen', min: 0, max: 4 },
+      { id: 'M', label: '🎲 Un móvil para todos', min: 0, max: 1 },
     ],
     comprobar: faltanFacciones,
   },
-  // Se puede entrar con la partida empezada (p. ej. si un móvil se queda sin batería y entra otro)
+  // Se puede entrar con la partida empezada (p. ej. un móvil nuevo si otro se queda sin batería)
   entrarConLaPartidaEmpezada: true,
 
   reglas: REGLAS_FICHA,
   opcionesPorDefecto: DEFAULT_SETTINGS,
-  opciones: [],
+  opciones: [
+    { id: 'jugA', tipo: 'numero', etiqueta: 'Personas en el bando Atreides', valores: [2, 1] },
+    { id: 'jugH', tipo: 'numero', etiqueta: 'Personas en el bando Harkonnen', valores: [2, 1] },
+  ],
 
   iniciar: (players, settings) => startGame(players, settings),
-  // Si alguien se va, su compañero pasa a llevar las dos subfacciones: no hay que rehacer nada
+  // Si un móvil se va, el resto de su bando sigue: no hay que rehacer nada
   alSalirJugador: () => null,
   resumenEstado(state) {
     if (!state || state.phase === 'lobby') return null;

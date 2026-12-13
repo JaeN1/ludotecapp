@@ -136,10 +136,12 @@ export const FAQ = [
 
 export const REGLAS_FICHA = [
   'Compañero de mesa para Dune: La guerra de Arrakis: el tablero, las miniaturas, los dados y las cartas son los de la caja. La app lleva la ronda, los dados, los marcadores, la especia, los vetos, el Tanque y los Líderes, para que no se olvide nada.',
-  'Pensada para 2 contra 2: Casa Atreides + Aliados Fremen contra Casa Harkonnen + Aliados Corrino (un asiento por subfacción). También vale con 2 o 3: quien se queda sin compañero lleva las dos subfacciones de su bando.',
+  'Pensada para 2 contra 2: Casa Atreides + Aliados Fremen contra Casa Harkonnen + Aliados Corrino. En las opciones de la sala se dice cuántas personas hay en cada bando (1 o 2): de eso dependen las reglas (tableros, Tanque, mano).',
+  'Los asientos son de móviles, no de personas: cada móvil se sienta en su bando y lleva todo el bando, así que vale un móvil por persona, uno por equipo o cualquier mezcla. Si uno se queda sin batería, sigue otro de su bando, o entra un móvil nuevo y se sienta en ese bando.',
+  'También vale un solo móvil para todos («Un móvil para todos»): apunta las dos tiradas, sigue el turno y guarda el Objetivo oculto.',
   'Cada ronda: Inicio → Vehículos → Dados → Acciones → Peligros del desierto → Cosecha → Final. Cada paso tiene su lista de comprobación y se pasa al siguiente con un botón.',
   'Dados: cada facción tira los suyos y los apunta; la app los reparte entre los dos compañeros como dice el reglamento (y se pueden corregir). En las acciones, quien gasta un dado lo toca en su móvil; la app lleva el turno, el Tanque y el Poder del desierto.',
   'Marcadores: Supremacía, Presciencia y La especia debe manar, con sus hitos (Líderes que entran, tokens Bene Gesserit, Atómicas) y los vetos activos.',
-  'Objetivo secreto: lo apuntan los Atreides y solo lo ven sus móviles; la app comprueba la victoria al final de cada ronda y al tomar Arrakeen.',
+  'Objetivo secreto: lo apuntan los Atreides y solo lo guardan sus móviles (nunca la tele ni los Harkonnen). Si entra un móvil Atreides nuevo, otro que lo tenga se lo pasa solo; si no queda ninguno, se vuelve a apuntar con la carta. La app comprueba la victoria al final de cada ronda y al tomar Arrakeen.',
   'Si alguien se equivoca, «Deshacer» vuelve atrás lo último (hasta 6 pasos). En la tele se ve todo lo público y la cuenta atrás de los Conos de silencio.',
 ];

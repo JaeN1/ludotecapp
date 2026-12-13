@@ -12,8 +12,9 @@ import {
 import { comprobaciones, CHULETA, FAQ } from './textos.js';
 import './dune.css';
 
-const nombre = (room, s, uid) => room.players?.[uid]?.name || s?.names?.[uid] || '¿?';
-const jugadorDe = (room, sub) => { const u = L.sentado(room.players, sub); return u ? room.players[u].name : null; };
+// Móviles sentados en un bando (y el de la mesa), con si están conectados
+const movilesDe = (room, f) => Object.values(room.players || {}).filter((p) => p.team === f || p.team === L.MESA)
+  .map((p) => `${p.name}${p.online === false ? ' (sin conexión)' : ''}`);
 
 // Reloj que avanza cada segundo (solo si hace falta)
 function useAhora(activo) {
@@ -30,18 +31,19 @@ const mmss = (ms) => { const x = Math.max(0, Math.ceil(ms / 1000)); return `${Ma
 export default function Dune(props) {
   const { net, code, room, uid, secret, onVolverALaSala } = props;
   const s = useMemo(() => L.norm(room.state || {}), [room.state]);
-  const subs = L.misSubs(room.players, uid);
-  const f = subs.length ? SUBS[subs[0]].fac : null;
-  const obj = f === 'A' ? A.miObjetivo(secret, s) : null;
+  // Bandos que lleva este móvil: uno, o los dos si es el móvil de la mesa
+  const facs = L.bandosDe(room.players, uid);
+  const mesa = facs.length === 2;
+  const obj = facs.includes('A') ? A.miObjetivo(secret, s) : null;
   const [tab, setTab] = useState('ronda');
   const [error, setError] = useState('');
   const run = (fn, ...args) => A.hacer(net, code, fn, ...args).then((ok) => { setError(ok ? '' : 'No se ha podido: puede que ya no toque o que otro móvil se haya adelantado.'); return ok; });
   const ahora = useAhora(!!s.cono);
-  useDeberes(net, code, s, f, obj, ahora);
-  const p = { ...props, s, subs, f, obj, run, ahora };
+  useDeberes({ net, code, room, s, facs, obj, secret, ahora });
+  const p = { ...props, s, facs, mesa, obj, run, ahora };
 
   return (
-    <main class={`screen dn dn-fac-${f || 'x'}`}>
+    <main class={`screen dn dn-fac-${facs.join('') || 'x'}`}>
       <Cabecera {...p} />
       {s.phase === 'gameEnd' && <Fin {...p} onVolverALaSala={onVolverALaSala} />}
       <nav class="dn-tabs" role="tablist">
@@ -61,34 +63,47 @@ export default function Dune(props) {
   );
 }
 
-// Tareas automáticas del móvil: victoria Atreides, revelar el objetivo al acabar, fin del Cono de silencio
-function useDeberes(net, code, s, f, obj, ahora) {
+// Tareas automáticas del móvil: victoria Atreides, pasar el Objetivo a los móviles Atreides nuevos,
+// borrarlo si este móvil deja de ser Atreides, revelarlo al acabar y terminar el Cono de silencio
+function useDeberes({ net, code, room, s, facs, obj, secret, ahora }) {
   const hecho = useRef({});
   const una = (id, fn) => {
     if (hecho.current[id]) return;
     hecho.current[id] = true;
-    A.hacer(net, code, fn).catch((e) => { console.error('[dune]', id, e); hecho.current[id] = false; });
+    Promise.resolve(fn()).catch((e) => { console.error('[dune]', id, e); hecho.current[id] = false; });
   };
+  const atreides = facs.includes('A');
   const cumple = L.cumpleObjetivo(obj, s.pres);
   useEffect(() => {
-    if (f !== 'A' || !obj || s.phase !== 'juego' || !cumple) return;
-    if (s.arrakeen) una(`arrakeen-${s.gameId}-${s.ronda}`, (x) => L.declararVictoria(x, 'A', 'Objetivo secreto cumplido al tomar Arrakeen'));
-    else if (s.paso === 'final') una(`final-${s.gameId}-${s.ronda}-${s.hist.length}`, (x) => (L.norm(x).paso === 'final' ? L.declararVictoria(x, 'A', 'Objetivo secreto cumplido al final de la ronda') : undefined));
-  }, [f, !!obj, s.phase, cumple, s.arrakeen, s.paso, s.ronda]);
+    if (!atreides || !obj || s.phase !== 'juego' || !cumple) return;
+    if (s.arrakeen) una(`arrakeen-${s.gameId}-${s.ronda}`, () => A.hacer(net, code, L.declararVictoria, 'A', 'Objetivo secreto cumplido al tomar Arrakeen'));
+    else if (s.paso === 'final') una(`final-${s.gameId}-${s.ronda}-${s.hist.length}`, () => A.hacer(net, code, (x) => (L.norm(x).paso === 'final' ? L.declararVictoria(x, 'A', 'Objetivo secreto cumplido al final de la ronda') : undefined)));
+  }, [atreides, !!obj, s.phase, cumple, s.arrakeen, s.paso, s.ronda]);
   useEffect(() => {
-    if (f === 'A' && obj && s.phase === 'gameEnd' && !s.objRevelado) una(`rev-${s.gameId}`, (x) => L.revelarObjetivo(x, obj));
-  }, [f, !!obj, s.phase, !!s.objRevelado]);
+    if (atreides && obj && s.phase === 'gameEnd' && !s.objRevelado) una(`rev-${s.gameId}`, () => A.hacer(net, code, L.revelarObjetivo, obj));
+  }, [atreides, !!obj, s.phase, !!s.objRevelado]);
+  // Los móviles Atreides que aún no lo tienen (los que han entrado después) lo reciben de uno que lo tiene
+  const pendientes = obj && s.phase === 'juego' ? L.movilesConObjetivo(room.players).filter((u) => !s.conocen[u]) : [];
   useEffect(() => {
-    if (s.cono && ahora > s.cono.hasta + 1500) una(`cono-${s.cono.hasta}`, L.acabarCono);
+    if (pendientes.length) una(`dar-${pendientes.join(',')}`, () => A.compartirObjetivo(net, code, room, obj, pendientes));
+  }, [pendientes.join(',')]);
+  useEffect(() => {
+    if (!atreides && secret?.obj) una(`olvidar-${secret.key}`, () => A.olvidarObjetivo(net, code));
+  }, [atreides, !!secret?.obj]);
+  useEffect(() => {
+    if (s.cono && ahora > s.cono.hasta + 1500) una(`cono-${s.cono.hasta}`, () => A.hacer(net, code, L.acabarCono));
   }, [s.cono?.hasta, ahora > (s.cono?.hasta || 0) + 1500]);
 }
 
 // ---------- piezas ----------
 
-function ChipSub({ sub, room }) {
+function ChipSub({ sub }) {
   if (!sub) return null;
-  const j = room ? jugadorDe(room, sub) : null;
-  return <span class={`dn-chip dn-chip-${SUBS[sub].fac}`}>{SUBS[sub].icono} {SUBS[sub].nombre}{j ? ` · ${j}` : ''}</span>;
+  return <span class={`dn-chip dn-chip-${SUBS[sub].fac}`}>{SUBS[sub].icono} {SUBS[sub].nombre}</span>;
+}
+
+function ChipFac({ f }) {
+  return <span class={`dn-chip dn-chip-${f}`}>{f === 'A' ? '🦅' : '🐂'} {FACCIONES[f].nombre}</span>;
 }
 
 function Dado({ d, f, grande, onClick, activo }) {
@@ -104,7 +119,7 @@ function Dado({ d, f, grande, onClick, activo }) {
   );
 }
 
-function Cabecera({ s, subs, room, ahora, f }) {
+function Cabecera({ s, facs, mesa, ahora }) {
   const vetos = ORDEN_IMPERIO.filter((m) => s.vetos[m]);
   return (
     <header class="dn-cab">
@@ -113,10 +128,10 @@ function Cabecera({ s, subs, room, ahora, f }) {
         {s.paso !== 'prep' && s.phase === 'juego' && <span class="dn-paso">{NOMBRE_PASO[s.paso]}</span>}
       </div>
       <div class="dn-cab-fila">
-        {subs.map((x) => <ChipSub key={x} sub={x} />)}
+        {mesa ? <span class="dn-chip">🎲 Móvil de la mesa</span> : facs.map((x) => <ChipFac key={x} f={x} />)}
         {s.paso === 'acciones' && s.phase === 'juego' && (
-          <span class={`dn-turno dn-turno-${s.turno}${s.turno === f ? ' tuyo' : ''}`} data-turno={s.turno}>
-            Turno: {FACCIONES[s.turno].nombre}{s.turno === f ? ' (vosotros)' : ''}
+          <span class={`dn-turno dn-turno-${s.turno}${facs.includes(s.turno) ? ' tuyo' : ''}`} data-turno={s.turno}>
+            Turno: {FACCIONES[s.turno].nombre}{facs.includes(s.turno) && !mesa ? ' (vosotros)' : ''}
           </span>
         )}
       </div>
@@ -130,7 +145,7 @@ function Cabecera({ s, subs, room, ahora, f }) {
   );
 }
 
-function Pie({ s, run, f, ahora }) {
+function Pie({ s, run, facs, ahora }) {
   const ultimo = s.log[s.log.length - 1];
   const conoActivo = s.cono && ahora < s.cono.hasta;
   return (
@@ -139,10 +154,10 @@ function Pie({ s, run, f, ahora }) {
       <div class="dn-pie-botones">
         <BotonConfirmar class="btn btn-small" label="↶ Deshacer" confirm="¿Deshacer lo último?" disabled={!s.hist.length}
           onConfirm={() => run(L.deshacer)} />
-        {f && s.phase === 'juego' && (
-          <BotonConfirmar class="btn btn-small" label={`🤫 Cono de silencio (${s.conos[f]})`} confirm="¿Gastar un Cono (3 min)?"
+        {s.phase === 'juego' && facs.map((f) => (
+          <BotonConfirmar key={f} class="btn btn-small" label={`🤫 Cono${facs.length > 1 ? ` ${FACCIONES[f].nombre}` : ' de silencio'} (${s.conos[f]})`} confirm="¿Gastar un Cono (3 min)?"
             disabled={!s.conos[f] || conoActivo} onConfirm={() => run(L.usarCono, f, Date.now())} />
-        )}
+        ))}
       </div>
     </footer>
   );
@@ -183,7 +198,7 @@ function Ronda(p) {
     <>
       <section class="card dn-ronda">
         <h2>{NOMBRE_PASO[s.paso]}</h2>
-        {decide && <p class="hint">Decide: <ChipSub sub={decide} room={p.room} /></p>}
+        {decide && <p class="hint">Decide: <ChipSub sub={decide} /></p>}
         {s.paso === 'vehiculos' && <Vehiculos s={s} />}
         <Comprobaciones s={s} run={run} paso={s.paso} />
         {s.paso === 'prep' && <Preparacion {...p} />}
@@ -213,19 +228,36 @@ function Avanzar({ s, run }) {
   );
 }
 
-function Preparacion({ s, f, obj, room, net, code }) {
-  if (f !== 'A') return <p class="hint">{s.objetivo ? '✓ Los Atreides ya han apuntado su Objetivo secreto.' : 'Los Atreides están apuntando su Objetivo secreto…'}</p>;
-  if (obj) return <Objetivo obj={obj} pres={s.pres} />;
-  return <FormObjetivo net={net} code={code} room={room} />;
+function Preparacion(p) {
+  const { s, facs } = p;
+  if (!facs.includes('A')) return <p class="hint">{s.objetivo ? '✓ Los Atreides ya han apuntado su Objetivo secreto.' : 'Los Atreides están apuntando su Objetivo secreto…'}</p>;
+  return <MiObjetivo {...p} />;
 }
 
-function FormObjetivo({ net, code, room }) {
+// El objetivo en un móvil Atreides: verlo, apuntarlo o recuperarlo
+function MiObjetivo({ s, facs, mesa, obj, room, net, code, secret }) {
+  if (!facs.includes('A') || secret === undefined) return null;
+  if (obj) return <Objetivo obj={obj} pres={s.pres} oculto={mesa} />;
+  if (!s.objetivo) return <FormObjetivo net={net} code={code} room={room} mesa={mesa} />;
+  // Ya se apuntó, pero este móvil no lo tiene (ha entrado después o es otro móvil)
+  const otro = Object.keys(s.conocen).some((u) => u !== net.uid && room.players?.[u] && room.players[u].online !== false);
+  return (
+    <div class="dn-objetivo">
+      <h3>🔒 Objetivo secreto</h3>
+      <p class="hint">{otro ? 'Otro móvil Atreides os lo está pasando…' : 'Ningún móvil Atreides conectado lo tiene. Volved a apuntarlo con la carta:'}</p>
+      {otro ? <details><summary class="hint">Apuntarlo otra vez con la carta</summary><FormObjetivo net={net} code={code} room={room} mesa={mesa} /></details>
+        : <FormObjetivo net={net} code={code} room={room} mesa={mesa} />}
+    </div>
+  );
+}
+
+function FormObjetivo({ net, code, room, mesa }) {
   const [o, setO] = useState({ k: 0, s: 0, j: 0 });
   const [busy, setBusy] = useState(false);
   return (
     <div class="dn-objetivo-form">
       <h3>🔒 Objetivo secreto</h3>
-      <p class="hint">Apuntad los 3 números de vuestra carta. Solo los verán los móviles Atreides; la app comprobará la victoria.</p>
+      <p class="hint">Apuntad los 3 números de vuestra carta. Solo los guardan los móviles Atreides{mesa ? ' (en el móvil de la mesa: que no miren los Harkonnen; luego queda oculto)' : ''}; la app comprobará la victoria.</p>
       {ORDEN_PRESCIENCIA.map((m) => (
         <Stepper key={m} etiqueta={PRESCIENCIA[m].nombre} valor={o[m]} min={0} max={MAX_PRESCIENCIA} color={PRESCIENCIA[m].color}
           onChange={(v) => setO({ ...o, [m]: v })} nombre={`obj-${m}`} />
@@ -236,8 +268,18 @@ function FormObjetivo({ net, code, room }) {
   );
 }
 
-function Objetivo({ obj, pres }) {
+function Objetivo({ obj, pres, oculto }) {
+  const [ver, setVer] = useState(!oculto);
   const cumple = L.cumpleObjetivo(obj, pres);
+  if (!ver) {
+    return (
+      <div class="dn-objetivo" data-objetivo>
+        <h3>🔒 Objetivo secreto guardado</h3>
+        <p class="hint">La app comprueba la victoria sola. Para verlo, que no miren los Harkonnen.</p>
+        <BotonConfirmar class="btn btn-small" label="👁 Ver el objetivo" confirm="¿No miran los Harkonnen?" onConfirm={() => setVer(true)} />
+      </div>
+    );
+  }
   return (
     <div class={`dn-objetivo${cumple ? ' cumple' : ''}`} data-objetivo>
       <h3>🔒 Vuestro objetivo {cumple && '— ¡cumplido!'}</h3>
@@ -249,6 +291,7 @@ function Objetivo({ obj, pres }) {
         ))}
       </div>
       {!cumple && <p class="hint">Se comprueba al final de cada ronda y al tomar Arrakeen.</p>}
+      {oculto && <button class="btn btn-small" onClick={() => setVer(false)}>Ocultar</button>}
     </div>
   );
 }
@@ -272,7 +315,7 @@ function Vehiculos({ s }) {
 // ---------- dados ----------
 
 function Tiradas(p) {
-  const { s, f } = p;
+  const { s, facs } = p;
   return (
     <div class="dn-tiradas">
       {['A', 'H'].map((x) => (
@@ -280,7 +323,7 @@ function Tiradas(p) {
           <h3>{FACCIONES[x].nombre} · {L.dadosDe(s, x)} dados</h3>
           {L.dadosPuestos(s, x)
             ? <Reparto {...p} fac={x} />
-            : x === f ? <FormTirada {...p} /> : <p class="hint">Esperando a que apunten su tirada…</p>}
+            : facs.includes(x) ? <FormTirada s={s} f={x} run={p.run} /> : <p class="hint">Esperando a que apunten su tirada…</p>}
         </div>
       ))}
     </div>
@@ -314,16 +357,16 @@ function FormTirada({ s, f, run }) {
   );
 }
 
-function Reparto({ s, f, fac, subs, run, room }) {
+function Reparto({ s, facs, fac, run }) {
   const [corrigiendo, setCorrigiendo] = useState(null);
   const dados = L.listaDados(s, fac);
-  const misma = fac === f;
+  const misma = facs.includes(fac);
   const subsFac = FACCIONES[fac].subs.filter((x) => s.comp[fac] || x === FACCIONES[fac].subs[0]);
   return (
     <div class="dn-reparto">
       {subsFac.map((sub) => (
         <div key={sub} class="dn-tablero">
-          <ChipSub sub={s.comp[fac] ? sub : null} room={room} />
+          <ChipSub sub={s.comp[fac] ? sub : null} />
           {!s.comp[fac] && <span class="dn-chip">Tablero de {FACCIONES[fac].nombre}</span>}
           <div class="dn-dados">
             {dados.filter((d) => !s.comp[fac] || d.p === sub).map((d) => (
@@ -333,7 +376,7 @@ function Reparto({ s, f, fac, subs, run, room }) {
         </div>
       ))}
       {misma && corrigiendo && <CorregirDado s={s} fac={fac} k={corrigiendo} run={run} cerrar={() => setCorrigiendo(null)} />}
-      {misma && <BotonBG s={s} subs={subs} run={run} />}
+      {misma && <BotonBG s={s} fac={fac} run={run} />}
       {misma && (
         <BotonConfirmar class="link" label="Volver a apuntar la tirada" confirm="¿Borrar y apuntar otra vez?" onConfirm={() => run(L.borrarTirada, fac)} />
       )}
@@ -359,8 +402,8 @@ function CorregirDado({ s, fac, k, run, cerrar }) {
   );
 }
 
-function BotonBG({ s, subs, run }) {
-  const f = SUBS[subs[0]]?.fac;
+function BotonBG({ s, fac: f, run }) {
+  const subs = s.comp[f] ? FACCIONES[f].subs : [FACCIONES[f].subs[0]];
   const [sub, setSub] = useState(null);
   if (!f || s.bg[f] < 1 || s.bgUsado[f]) return null;
   if (s.paso === 'acciones' && s.turno !== f) return null;
@@ -368,7 +411,7 @@ function BotonBG({ s, subs, run }) {
     return (
       <div class="dn-botonera">
         {subs.map((x) => (
-          <button key={x} class="btn btn-small" data-act="bg" onClick={() => setSub(x)}>✶ Usar token Bene Gesserit ({s.bg[f]}){subs.length > 1 ? ` · ${SUBS[x].corto}` : ''}</button>
+          <button key={x} class="btn btn-small" data-act="bg" onClick={() => setSub(x)}>✶ Token Bene Gesserit ({s.bg[f]}) · {s.comp[f] ? SUBS[x].corto : FACCIONES[f].nombre}</button>
         ))}
       </div>
     );
@@ -389,10 +432,12 @@ function BotonBG({ s, subs, run }) {
 // ---------- acciones ----------
 
 function Acciones(p) {
-  const { s, f, subs, run, room } = p;
+  const { s, facs, run } = p;
   const [elegido, setElegido] = useState(null);
-  const miTurno = s.turno === f;
-  const dados = f ? L.listaDados(s, f) : [];
+  // El bando que se ve: el del turno si este móvil lo lleva (el de la mesa sigue al turno)
+  const fa = facs.includes(s.turno) ? s.turno : facs[0];
+  const miTurno = !!fa && s.turno === fa;
+  const dados = fa ? L.listaDados(s, fa) : [];
   const libres = (x) => L.sinUsar(s, x);
   useEffect(() => { setElegido(null); }, [s.turno, s.hist.length]);
   return (
@@ -402,25 +447,25 @@ function Acciones(p) {
           <span key={x} class={`dn-cuenta-${x}${s.turno === x ? ' turno' : ''}`}>{FACCIONES[x].nombre}: <b>{libres(x)}</b> dado{libres(x) === 1 ? '' : 's'} sin usar</span>
         ))}
       </div>
-      {!f ? null : (
+      {!fa ? null : (
         <>
           <p class={`dn-aviso${miTurno ? ' tuyo' : ''}`}>
-            {miTurno ? '¡Os toca! Tocad el dado que gastáis.' : `Turno de los ${FACCIONES[s.turno].nombre}.`}
+            {miTurno ? `¡${facs.length > 1 ? `Turno ${FACCIONES[fa].nombre}` : 'Os toca'}! Tocad el dado que gastáis.` : `Turno de los ${FACCIONES[s.turno].nombre}.`}
           </p>
-          {(s.comp[f] ? FACCIONES[f].subs : [FACCIONES[f].subs[0]]).map((sub) => (
-            <div key={sub} class={`dn-tablero${subs.includes(sub) ? ' mio' : ''}`}>
-              {s.comp[f] ? <ChipSub sub={sub} room={room} /> : <span class="dn-chip">Vuestro tablero</span>}
+          {(s.comp[fa] ? FACCIONES[fa].subs : [FACCIONES[fa].subs[0]]).map((sub) => (
+            <div key={sub} class="dn-tablero mio">
+              {s.comp[fa] ? <ChipSub sub={sub} /> : <span class="dn-chip">Tablero {FACCIONES[fa].nombre}</span>}
               <div class="dn-dados">
-                {dados.filter((d) => !s.comp[f] || d.p === sub).map((d) => (
-                  <Dado key={d.k} d={d} f={f} grande activo={elegido === d.k}
-                    onClick={miTurno && !d.u && subs.includes(d.p) ? () => setElegido(elegido === d.k ? null : d.k) : null} />
+                {dados.filter((d) => !s.comp[fa] || d.p === sub).map((d) => (
+                  <Dado key={d.k} d={d} f={fa} grande activo={elegido === d.k}
+                    onClick={miTurno && !d.u ? () => setElegido(elegido === d.k ? null : d.k) : null} />
                 ))}
               </div>
             </div>
           ))}
-          {elegido && s.dados[f][elegido] && <UsarDado {...p} k={elegido} cerrar={() => setElegido(null)} />}
-          <BotonBG s={s} subs={subs} run={run} />
-          {f === 'A' && miTurno && (
+          {elegido && s.dados[fa][elegido] && <UsarDado s={s} f={fa} k={elegido} run={run} cerrar={() => setElegido(null)} />}
+          <BotonBG s={s} fac={fa} run={run} />
+          {fa === 'A' && miTurno && (
             <div class="dn-poder">
               <button class="btn" data-act="poder" disabled={!L.puedePoderDesierto(s)} onClick={() => run(L.poderDesierto)}>
                 🪱 Poder del desierto {L.puedePoderDesierto(s) ? '(sin gastar dado)' : '(solo con menos dados sin usar)'}
@@ -467,9 +512,9 @@ function UsarDado({ s, f, k, run, cerrar }) {
 
 // ---------- cosecha ----------
 
-function Cosecha({ s, f, run }) {
+function Cosecha({ s, facs, run }) {
   const [d, setD] = useState({ desierto: 0, profundo: 0, dec: { choam: 'b', guild: 'b', land: 'b' }, acopio: false, guardar: false });
-  if (f !== 'H') {
+  if (!facs.includes('H')) {
     return <p class="hint">Los Harkonnen están cosechando la especia. Al terminar veréis aquí y en la tele cómo queda La especia debe manar.</p>;
   }
   const c = L.calcularCosecha(s, d);
@@ -503,10 +548,11 @@ function Cosecha({ s, f, run }) {
   );
 }
 
-function Final({ s, f, obj }) {
+function Final(p) {
+  const { s } = p;
   return (
     <div class="dn-final">
-      {f === 'A' && obj && <Objetivo obj={obj} pres={s.pres} />}
+      <MiObjetivo {...p} />
       <p class="hint">Cartas de Presciencia reclamadas esta ronda: <b>{s.reclamadas}/{MAX_PRESCIENCIA_RONDA}</b> (se reclaman en «Marcadores»).</p>
     </div>
   );
@@ -544,13 +590,13 @@ function Stepper({ etiqueta, valor, min, max, onChange, color, nombre: nm }) {
 }
 
 function Marcadores(p) {
-  const { s, f, run, obj } = p;
+  const { s, facs, run } = p;
   return (
     <>
       <section class="card">
         <h2>Supremacía Harkonnen: {s.sup}</h2>
         <Pista valor={s.sup} max={MAX_SUPREMACIA} hitos={HITOS_SUPREMACIA} color={FACCIONES.H.color} />
-        {f === 'H' && s.phase === 'juego' && (
+        {facs.includes('H') && s.phase === 'juego' && (
           <div class="dn-botonera">
             <span class="hint">Sietch destruido:</span>
             {[1, 2, 3].map((r) => (
@@ -566,11 +612,11 @@ function Marcadores(p) {
         {ORDEN_PRESCIENCIA.map((m) => (
           <div key={m} class="dn-pres-fila">
             <span style={{ color: PRESCIENCIA[m].color }}>{PRESCIENCIA[m].nombre}: <b>{s.pres[m]}</b></span>
-            <Pista valor={s.pres[m]} max={MAX_PRESCIENCIA} hitos={HITOS_PRESCIENCIA} color={PRESCIENCIA[m].color} objetivo={obj?.[m]} />
+            <Pista valor={s.pres[m]} max={MAX_PRESCIENCIA} hitos={HITOS_PRESCIENCIA} color={PRESCIENCIA[m].color} objetivo={p.mesa ? null : p.obj?.[m]} />
           </div>
         ))}
-        {f === 'A' && obj && <Objetivo obj={obj} pres={s.pres} />}
-        {f === 'A' && s.phase === 'juego' && <EventosAtreides {...p} />}
+        <MiObjetivo {...p} />
+        {facs.includes('A') && s.phase === 'juego' && <EventosAtreides {...p} />}
       </section>
 
       <section class="card">
@@ -581,7 +627,7 @@ function Marcadores(p) {
         <p class="hint">Conos de silencio: Atreides {s.conos.A} · Harkonnen {s.conos.H}</p>
       </section>
 
-      {s.phase === 'juego' && f && (
+      {s.phase === 'juego' && facs.length > 0 && (
         <details class="card dn-correccion">
           <summary>Correcciones (si algo no cuadra con la mesa)</summary>
           <div class="dn-botonera">
@@ -614,8 +660,10 @@ function Marcadores(p) {
           <div class="dn-botonera">
             {PASOS.map((x) => <button key={x} class="btn btn-small" disabled={s.paso === 'prep'} onClick={() => run(L.irAPaso, x)}>{NOMBRE_PASO[x]}</button>)}
           </div>
-          <BotonConfirmar class="btn btn-small btn-bad" label={`Declarar victoria ${FACCIONES[f].nombre}`} confirm="¿Seguro que habéis ganado?"
-            onConfirm={() => run(L.declararVictoria, f, 'declarada en la mesa')} />
+          {facs.map((f) => (
+            <BotonConfirmar key={f} class="btn btn-small btn-bad" label={`Declarar victoria ${FACCIONES[f].nombre}`} confirm="¿Seguro que habéis ganado?"
+              onConfirm={() => run(L.declararVictoria, f, 'declarada en la mesa')} />
+          ))}
         </details>
       )}
     </>
@@ -703,16 +751,16 @@ function Especia({ s, grande }) {
 
 // ---------- Líderes ----------
 
-function Lideres({ s, f, run, room }) {
+function Lideres({ s, facs, run }) {
   return (
     <>
-      {(f === 'H' ? ['H', 'A'] : ['A', 'H']).flatMap((x) => FACCIONES[x].subs).map((sub) => {
+      {(facs[0] === 'H' ? ['H', 'A'] : ['A', 'H']).flatMap((x) => FACCIONES[x].subs).map((sub) => {
         const fac = SUBS[sub].fac;
-        const mios = f === fac && s.phase === 'juego';
+        const mios = facs.includes(fac) && s.phase === 'juego';
         const ids = ORDEN_LIDERES.filter((id) => LIDERES[id].sub === sub && s.lideres[id].e !== 'fuera');
         return (
           <section key={sub} class={`card dn-lideres dn-lideres-${fac}`}>
-            <ChipSub sub={sub} room={room} />
+            <ChipSub sub={sub} />
             <ul>
               {ids.map((id) => {
                 const Ld = s.lideres[id]; const def = LIDERES[id];
@@ -871,13 +919,14 @@ export function Tablero({ room }) {
               <h2>{FACCIONES[x].nombre} <small>{L.dadosPuestos(s, x) ? `${L.sinUsar(s, x)} dado${L.sinUsar(s, x) === 1 ? '' : 's'} sin usar` : (s.paso === 'dados' ? 'apuntando tirada…' : '')}</small></h2>
               {(s.comp[x] ? FACCIONES[x].subs : [FACCIONES[x].subs[0]]).map((sub) => (
                 <div key={sub} class="dn-board-sub">
-                  <span class="dn-board-sub-n">{s.comp[x] ? `${SUBS[sub].icono} ${SUBS[sub].corto}` : FACCIONES[x].nombre}{jugadorDe(room, sub) ? ` · ${jugadorDe(room, sub)}` : ''}</span>
+                  <span class="dn-board-sub-n">{s.comp[x] ? `${SUBS[sub].icono} ${SUBS[sub].nombre}` : `Tablero ${FACCIONES[x].nombre}`}</span>
                   <div class="dn-dados">
                     {L.listaDados(s, x).filter((d) => !s.comp[x] || d.p === sub).map((d) => <Dado key={d.k} d={d} f={x} />)}
                   </div>
                 </div>
               ))}
               <p class="dn-board-extra">✶ BG {s.bg[x]} · 🤫 {s.conos[x]}{x === 'A' ? ` · Presciencia ${s.reclamadas}/${MAX_PRESCIENCIA_RONDA}` : ''}</p>
+              <p class="dn-board-moviles">📱 {movilesDe(room, x).join(' · ') || 'ningún móvil'}</p>
             </div>
           ))}
         </div>

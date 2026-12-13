@@ -102,7 +102,8 @@ details.dn-correccion { margin-top: 6px; }
 .dn-pres-fila { display: grid; gap: 2px; }
 .dn-eventos { border-top: 1px solid var(--line); margin-top: 10px; }
 
-.dn-especia { width: 100%; border-collapse: collapse; font-size: .85rem; text-align: center; }
+.dn-especia { width: 100%; border-collapse: collapse; font-size: .8rem; text-align: center; table-layout: fixed; }
+.dn-especia:not(.grande) th { font-size: .66rem; overflow-wrap: anywhere; }
 .dn-especia th, .dn-especia td { padding: 4px 2px; border-bottom: 1px solid var(--line); }
 .dn-especia th.veto { color: #ffb0a8; }
 .dn-especia tr.activa td { background: color-mix(in srgb, var(--arena) 25%, transparent); font-weight: 700; }
@@ -164,3 +165,4 @@ details.dn-correccion { margin-top: 6px; }
 @media (max-width: 900px) { .dn-board-main { grid-template-columns: 1fr; } }
 .dn input[type=checkbox] { width: 20px; height: 20px; flex: none; padding: 0; margin: 0; accent-color: var(--arena); }
 .dn-casilla { justify-content: flex-start; text-align: left; }
+.dn-board-moviles { margin: 2px 0 0; color: var(--muted); font-size: clamp(.8rem, 1vw, 1.1rem); }

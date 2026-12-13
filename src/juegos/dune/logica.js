@@ -13,31 +13,34 @@ import {
   PASOS, NOMBRE_PASO, HITOS_SUPREMACIA, MAX_PRESCIENCIA_RONDA, CARAS, IMPERIO, otra,
 } from './datos.js';
 
-export const DEFAULT_SETTINGS = {};
+// Personas en cada bando: 2 = partida compartida (Casa + Aliado, tableros de 3-4 jugadores)
+export const DEFAULT_SETTINGS = { jugA: 2, jugH: 2 };
 const MAX_LOG = 14;
 const MAX_HIST = 6;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lista = (x) => (Array.isArray(x) ? x.filter((v) => v !== null && v !== undefined) : x && typeof x === 'object' ? Object.values(x) : []);
 
-// ---------- asientos y papeles ----------
+// ---------- asientos y móviles ----------
+// Los asientos son de MÓVILES, no de personas: cada móvil se sienta en un bando (A Atreides, H Harkonnen)
+// o es «el móvil de la mesa» (M), que lleva los dos. Cualquier móvil de un bando lleva sus dos
+// subfacciones, así que si uno se queda sin batería, el resto sigue. Cuántas PERSONAS juegan en cada
+// bando (1 o 2) es una opción de la sala, y de eso dependen las reglas (tableros, Tanque, mano).
 
-export const subDe = (players, uid) => (ORDEN_SUBS.includes(players?.[uid]?.team) ? players[uid].team : null);
-export const facDe = (players, uid) => SUBS[subDe(players, uid)]?.fac || null;
-export const sentado = (players, sub) => Object.entries(players || {}).find(([, p]) => p.team === sub)?.[0] || null;
+export const MESA = 'M';
+export const bandosDe = (players, uid) => {
+  const t = players?.[uid]?.team;
+  return t === MESA ? ['A', 'H'] : FACCIONES[t] ? [t] : [];
+};
+const moviles = (players, t) => Object.entries(players || {}).filter(([, p]) => p.team === t).map(([u]) => u);
+// Móviles que pueden guardar el Objetivo secreto: los Atreides y el de la mesa
+export const movilesConObjetivo = (players) => [...moviles(players, 'A'), ...moviles(players, MESA)];
 
-// Subfacciones que lleva un jugador: la suya y la de su compañero si ese asiento está vacío
-export function misSubs(players, uid) {
-  const sub = subDe(players, uid);
-  if (!sub) return [];
-  const f = SUBS[sub].fac;
-  return FACCIONES[f].subs.filter((x) => x === sub || !sentado(players, x));
-}
-
-// Para lanzar: al menos un jugador por facción
+// Para lanzar: algún móvil que lleve a cada bando
 export function faltanFacciones(players) {
-  const falta = Object.entries(FACCIONES).filter(([, F]) => !F.subs.some((x) => sentado(players, x)));
-  return falta.length ? `Falta alguien en ${falta.map(([, F]) => F.nombre).join(' y ')}` : null;
+  const hay = (f) => moviles(players, f).length || moviles(players, MESA).length;
+  const falta = Object.keys(FACCIONES).filter((f) => !hay(f));
+  return falta.length ? `Falta un móvil ${falta.map((f) => FACCIONES[f].nombre).join(' y ')}` : null;
 }
 
 // ---------- estado ----------
@@ -45,11 +48,12 @@ export function faltanFacciones(players) {
 const lideresIniciales = () => Object.fromEntries(ORDEN_LIDERES.map((id) => [id, { e: LIDERES[id].inicio ? 'activo' : 'reserva', g: false, t: 0 }]));
 
 export function startGame(players, settings) {
-  const comp = Object.fromEntries(Object.entries(FACCIONES).map(([f, F]) => [f, F.subs.every((x) => sentado(players, x))]));
+  const cfg = { ...DEFAULT_SETTINGS, ...(settings || {}) };
+  const comp = { A: Number(cfg.jugA) !== 1, H: Number(cfg.jugH) !== 1 };
   return {
     phase: 'juego',
     gameId: Math.random().toString(36).slice(2, 8),
-    cfg: { ...DEFAULT_SETTINGS, ...(settings || {}) },
+    cfg,
     comp,
     names: Object.fromEntries(Object.entries(players || {}).map(([u, p]) => [u, p.name])),
     paso: 'prep',
@@ -90,6 +94,7 @@ export function norm(s0) {
   s.tirada = { ...(s.tirada || {}) };
   s.hechos = { ...(s.hechos || {}) };
   s.hitos = { ...(s.hitos || {}) };
+  s.conocen = { ...(s.conocen || {}) };
   s.log = lista(s.log);
   s.hist = lista(s.hist);
   for (const k of ['sup', 'ronda', 'reserva', 'bgRes', 'sietchs', 'reclamadas']) s[k] = s[k] || 0;
@@ -631,10 +636,19 @@ export function declararVictoria(s0, f, motivo) {
   });
 }
 
-export function marcarObjetivo(s0, uid) {
-  return cambio(s0, 'Los Atreides han apuntado su Objetivo secreto', (s) => {
+// El móvil que apunta (o reparte) el Objetivo pasa a ser `dealer`: solo así puede escribirlo en el
+// secreto de los demás móviles Atreides. `conocen` dice qué móviles lo tienen (no el objetivo).
+export function marcarObjetivo(s0, uid, nuevo) {
+  return cambio(s0, nuevo ? 'Los Atreides han apuntado su Objetivo secreto' : null, (s) => {
     s.objetivo = true;
     s.dealer = uid;
+    if (nuevo) s.conocen = {};
+  }, { historial: false });
+}
+
+export function anotarConocen(s0, uids, si = true) {
+  return cambio(s0, null, (s) => {
+    for (const u of uids) { if (si) s.conocen[u] = true; else delete s.conocen[u]; }
   }, { historial: false });
 }
 

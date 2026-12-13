@@ -3,18 +3,23 @@ import * as L from '../src/juegos/dune/logica.js';
 import { FILAS_ESPECIA } from '../src/juegos/dune/datos.js';
 import assert from 'assert';
 
-const P4 = { a: { name: 'Ana', team: 'HA' }, b: { name: 'Beto', team: 'FR' }, c: { name: 'Carla', team: 'HH' }, d: { name: 'Dani', team: 'CO' } };
-const P2 = { a: { name: 'Ana', team: 'HA' }, c: { name: 'Carla', team: 'HH' } };
+const P4 = { a: { name: 'Ana', team: 'A' }, b: { name: 'Beto', team: 'A' }, c: { name: 'Carla', team: 'H' }, d: { name: 'Dani', team: 'H' } };
+const P2 = { a: { name: 'Ana', team: 'A' }, c: { name: 'Carla', team: 'H' } };
 const cuenta = (ds) => ds.reduce((o, d) => { const k = `${d.p}:${d.c}`; o[k] = (o[k] || 0) + 1; return o; }, {});
 // Simula Firebase: sin null, sin vacíos
 const fb = (s) => JSON.parse(JSON.stringify(s, (k, v) => (v === null || (v && typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length) || (Array.isArray(v) && !v.length) ? undefined : v)));
 const paso = (s, fn) => { const r = fn(fb(s)); assert.ok(r, 'la acción debería valer'); return r; };
 
-// ---------- asientos ----------
+// ---------- asientos (de móviles) y personas por bando ----------
 assert.equal(L.faltanFacciones(P4), null);
-assert.match(L.faltanFacciones({ a: { team: 'HA' }, b: { team: 'FR' } }), /Harkonnen/);
-assert.deepEqual(L.misSubs(P4, 'a'), ['HA']);
-assert.deepEqual(L.misSubs(P2, 'a'), ['HA', 'FR'], 'sin compañero lleva las dos');
+assert.match(L.faltanFacciones({ a: { team: 'A' }, b: { team: 'A' } }), /Harkonnen/);
+assert.equal(L.faltanFacciones({ m: { team: 'M' } }), null, 'un solo móvil para todos');
+assert.deepEqual(L.bandosDe(P4, 'a'), ['A']);
+assert.deepEqual(L.bandosDe({ m: { team: 'M' } }, 'm'), ['A', 'H']);
+assert.deepEqual(L.movilesConObjetivo({ ...P4, m: { team: 'M' } }).sort(), ['a', 'b', 'm']);
+// Las reglas dependen de las personas (opción de la sala), no de los móviles
+assert.deepEqual(L.startGame(P2, {}).comp, { A: true, H: true }, '4 personas con 2 móviles');
+assert.deepEqual(L.startGame(P4, { jugA: 1, jugH: 2 }).comp, { A: false, H: true });
 
 // ---------- reparto de dados (ejemplo del reglamento) ----------
 // Harkonnen compartida: 3 Estrategia, 2 Despliegue, 1 Liderazgo, 2 Mentat
@@ -34,7 +39,7 @@ ds = L.repartir('A', { lid: 3, est: 1 }, false);
 assert.deepEqual(cuenta(ds), { 'HA:lid': 2, 'HA:est': 1, 'HA:des': 1 });
 
 // ---------- una ronda completa ----------
-let s = L.startGame(P4, {});
+let s = L.startGame(P4, { jugA: 2, jugH: 2 });
 assert.deepEqual(s.comp, { A: true, H: true });
 assert.equal(L.dadosHarkonnen(s), 8 - FILAS_ESPECIA[0].dados);
 s = paso(s, (x) => L.empezarRonda(x));
@@ -146,11 +151,19 @@ s = paso(s, (x) => L.sumarSup(x, 5));
 assert.equal(s.phase, 'gameEnd'); assert.equal(s.fin.f, 'H');
 s = paso(s, L.deshacer);
 assert.equal(s.phase, 'juego', 'se puede deshacer una victoria por error');
+// Quién conoce el Objetivo
+s = paso(s, (x) => L.marcarObjetivo(x, 'a', true));
+s = paso(s, (x) => L.anotarConocen(x, ['a', 'b']));
+assert.deepEqual(Object.keys(s.conocen).sort(), ['a', 'b']); assert.equal(s.dealer, 'a');
+s = paso(s, (x) => L.marcarObjetivo(x, 'b', false));
+assert.equal(s.dealer, 'b'); assert.equal(Object.keys(s.conocen).length, 2, 'pasarlo no borra quién lo conoce');
+s = paso(s, (x) => L.anotarConocen(x, ['a'], false));
+assert.deepEqual(Object.keys(s.conocen), ['b']);
 s = paso(s, (x) => L.declararVictoria(x, 'A', 'Objetivo cumplido'));
 assert.equal(L.revelarObjetivo(fb(s), { k: 7, s: 6, j: 5 }).objRevelado.k, 7);
 
 // ---------- partida a 2: tableros de 2 y Tanques de 3 y 5 ----------
-let t = L.startGame(P2, {});
+let t = L.startGame(P2, { jugA: 1, jugH: 1 });
 assert.deepEqual(t.comp, { A: false, H: false });
 t = paso(t, L.empezarRonda); t = paso(t, (x) => L.irAPaso(x, 'dados'));
 t = paso(t, (x) => L.ponerTirada(x, 'A', { cas: 4 }));
