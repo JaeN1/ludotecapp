@@ -61,6 +61,9 @@ src/
       ficha.js, logica.js (reglas puras), maestro.js (roles, mazo y respuestas), acciones.js, index.jsx (juego y tablero)
     skull-king/            bazas con apuesta (Grandpa Beck's); manos en el secreto de cada jugador, apuestas ocultas hasta el final
       ficha.js, logica.js (reglas puras), acciones.js, index.jsx (juego y tablero)
+    dune/                  compañero de mesa para Dune: La guerra de Arrakis (2 contra 2): ronda, dados, Tanque,
+                           marcadores, especia y vetos; el Objetivo secreto va en el secreto de los Atreides
+      ficha.js, datos.js, textos.js (chuleta y FAQ), logica.js (reglas puras), acciones.js, index.jsx (móviles y tele)
 database.rules.json        reglas de seguridad (protegen todo)
 tests/                     reglas (npm run test:rules) y recorrido completo en modo demo
 ```
@@ -69,7 +72,7 @@ tests/                     reglas (npm run test:rules) y recorrido completo en m
 
 1. Crea `src/juegos/<id>/` con:
    - `ficha.js`: `id`, `titulo`, `resumen`, `jugadores`, `duracion`, `color`, `reglas[]`,
-     `asientos`, `opciones` y `opcionesPorDefecto`, `iniciar(jugadores, opciones)` → estado inicial
+     `asientos` (`equipos`, `individual`, `duelo` o `grupos` con nombre propio y `comprobar(jugadores)`), `opciones` y `opcionesPorDefecto`, `iniciar(jugadores, opciones)` → estado inicial
      (con `phase` distinto de `lobby`). Opcionales: `alSalirJugador(estado, jugadores, uid)`,
      `resumenEstado(estado)` y `entrarConLaPartidaEmpezada`.
    - `index.jsx`: componente por defecto que recibe `{ net, code, room, uid, secret, ficha, onVolverALaSala }`
@@ -142,6 +145,7 @@ python tests/partida_mind.py http://localhost:4175/         # The Mind: niveles,
 python tests/partida_skull.py http://localhost:4175/        # Skull King: partida entera a 4 con tele y todas las avanzadas (SK_SEED=n para variar)
 python tests/partida_prey.py http://localhost:4175/        # Prey Another Day: partida entera a 4 con tele (PAD_SEED=n para variar)
 python tests/partida_schaden.py http://localhost:4175/     # Schadenfreude: ronda a 4 con tele, siguiente ronda y fin de partida
+python tests/partida_dune.py http://localhost:4175/        # Dune: 2 contra 2 con tele, una ronda entera y victoria al tomar Arrakeen
 ```
 
 En modo demo cada pestaña es una persona, y se entra como admin con cualquier usuario y la
