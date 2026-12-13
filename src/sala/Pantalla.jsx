@@ -7,7 +7,7 @@ import { enGrupo, grupos } from '../nucleo/asientos.js';
 import { pedirPantalla, phaseOf } from '../nucleo/salas.js';
 import { Mensaje } from '../nucleo/ui.jsx';
 
-export function Pantalla({ net, code, rooms, name, loaded }) {
+export function Pantalla({ net, code, tele, rooms, name, loaded }) {
   const room = rooms?.[code];
   const ficha = room ? fichaDe(room.game) : null;
   const screen = room?.screens?.[net.uid];
@@ -32,8 +32,8 @@ export function Pantalla({ net, code, rooms, name, loaded }) {
   useEffect(() => { QRCode.toDataURL(link, { margin: 1, width: 360, color: { dark: '#1d1b2e', light: '#ffffff' } }).then(setQr).catch(() => {}); }, [link]);
 
   if (!loaded) return <Mensaje text="Cargando sala…" />;
-  if (!room?.host) return <Mensaje title="Sala cerrada" text={`La sala ${code} no existe o la han cerrado.`} />;
-  if (removed && room?.screens !== undefined && !screen) return <Mensaje title="Pantalla retirada" text="El organizador ha quitado esta pantalla de la sala." action={['Volver a LudotecAPP', () => { location.hash = '#/'; }]} />;
+  if (!room?.host) return <Fuera tele={tele} title="Sala cerrada" text={`La sala ${code} no existe o la han cerrado.`} />;
+  if (removed && room?.screens !== undefined && !screen) return <Fuera tele={tele} title="Pantalla retirada" text="El organizador ha quitado esta pantalla de la sala." />;
   if (!screen) return <Mensaje text="Registrando pantalla…" />;
   if (!screen.approved) {
     return (
@@ -71,4 +71,28 @@ export function Pantalla({ net, code, rooms, name, loaded }) {
     );
   }
   return <Tablero.T room={room} ficha={ficha} net={net} code={code} />;
+}
+
+// La sala ya no existe o han quitado esta pantalla. Si llegó desde #/tv, vuelve allí con un código nuevo
+// (el botón ya tiene el foco: basta con pulsar OK en el mando). Si no, a LudotecAPP, o a modo tele si se quiere.
+function Fuera({ tele, title, text }) {
+  const boton = useRef(null);
+  useEffect(() => { boton.current?.focus(); }, []);
+  const aTele = () => { location.hash = '#/tv'; };
+  return (
+    <main class="screen center fuera">
+      <img class="big-icon" src="./icon.svg" alt="" />
+      <h1>{title}</h1>
+      <p class="hint">{text}</p>
+      {tele
+        ? <>
+            <button class="btn btn-primary" data-act="volver-tele" ref={boton} onClick={aTele}>Volver al inicio</button>
+            <p class="hint">La tele sacará un código nuevo para conectarla a otra sala.</p>
+          </>
+        : <div class="row actions">
+            <button class="btn btn-primary" data-act="volver" ref={boton} onClick={() => { location.hash = '#/'; }}>Volver a LudotecAPP</button>
+            <button class="btn" data-act="volver-tele" onClick={aTele}>Usar como tele (código nuevo)</button>
+          </div>}
+    </main>
+  );
 }
