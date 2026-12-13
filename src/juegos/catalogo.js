@@ -36,3 +36,6 @@ export const cargarJuego = (id) => CARGADORES[id || 'triangulacion']().then((m) 
 
 // Tablero para las pantallas (tele, iPad…). Si el juego no tiene, se usa uno genérico.
 export const cargarTablero = (id) => CARGADORES[id || 'triangulacion']().then((m) => m.Tablero || null);
+
+// Panel opcional para los organizadores que ven la partida desde fuera de los asientos (p. ej. el tutorial de Dune)
+export const cargarPanelSala = (id) => CARGADORES[id || 'triangulacion']().then((m) => m.PanelSala || null);

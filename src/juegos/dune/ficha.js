@@ -29,15 +29,18 @@ export default {
   reglas: REGLAS_FICHA,
   opcionesPorDefecto: DEFAULT_SETTINGS,
   opciones: [
+    { id: 'modo', tipo: 'elegir', etiqueta: 'Modo', valores: [{ v: 'partida', t: 'Partida' }, { v: 'tutorial', t: 'Tutorial del reglamento' }] },
     { id: 'jugA', tipo: 'numero', etiqueta: 'Personas en el bando Atreides', valores: [2, 1] },
     { id: 'jugH', tipo: 'numero', etiqueta: 'Personas en el bando Harkonnen', valores: [2, 1] },
   ],
 
   iniciar: (players, settings) => startGame(players, settings),
+  textoLanzar: (settings) => (settings?.modo === 'tutorial' ? 'Lanzar el tutorial' : 'Lanzar partida'),
   // Si un móvil se va, el resto de su bando sigue: no hay que rehacer nada
   alSalirJugador: () => null,
   resumenEstado(state) {
     if (!state || state.phase === 'lobby') return null;
+    if (state.phase === 'tutorial') return { texto: `Tutorial · paso ${(state.tut || 0) + 1}`, marcador: null, destacados: [] };
     if (state.phase === 'gameEnd') return { texto: `Victoria ${FACCIONES[state.fin?.f]?.nombre || ''}`, marcador: null, destacados: [] };
     const pres = state.pres ? `${state.pres.k ?? 0}/${state.pres.s ?? 0}/${state.pres.j ?? 0}` : '0/0/0';
     return {

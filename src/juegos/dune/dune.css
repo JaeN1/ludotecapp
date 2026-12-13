@@ -166,3 +166,33 @@ details.dn-correccion { margin-top: 6px; }
 .dn input[type=checkbox] { width: 20px; height: 20px; flex: none; padding: 0; margin: 0; accent-color: var(--arena); }
 .dn-casilla { justify-content: flex-start; text-align: left; }
 .dn-board-moviles { margin: 2px 0 0; color: var(--muted); font-size: clamp(.8rem, 1vw, 1.1rem); }
+
+/* ---------- tutorial ---------- */
+.dn-fig { display: block; width: 100%; height: auto; border-radius: 14px; }
+.dn-tut { padding-bottom: 24px; }
+.dn-diapo { display: grid; gap: 10px; }
+.dn-diapo-cab { display: flex; justify-content: space-between; align-items: center; font-size: .85rem; color: var(--muted); }
+.dn-diapo-sec { color: var(--arena, #d9902f); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.dn-diapo-barra { height: 4px; border-radius: 4px; background: var(--bg-2); overflow: hidden; }
+.dn-diapo-barra span { display: block; height: 100%; background: var(--arena, #d9902f); }
+.dn-diapo h2 { margin: 0; font-size: 1.35rem; }
+.dn-diapo-cuerpo { display: grid; gap: 12px; }
+.dn-diapo-texto ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.4; }
+.dn-diapo-app { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 14%, var(--card)); border: 1px solid var(--accent); font-size: .92rem; }
+.dn-diapo-pag { display: inline-block; margin-top: 10px; font-size: .85rem; color: var(--muted); }
+.dn-tut-controles { display: grid; gap: 10px; margin-top: 12px; }
+.dn-tut-botones { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+.dn-tut-saltar { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .9rem; }
+.dn-tut-saltar select { flex: 1; width: auto; }
+.dn-tut-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; }
+.dn-tut-panel .dn-diapo h2 { font-size: 1.1rem; }
+.dn-tut-tele { justify-content: center; }
+.dn-diapo.grande { gap: clamp(10px, 1.4vw, 22px); }
+.dn-diapo.grande .dn-diapo-cab { font-size: clamp(1rem, 1.5vw, 1.6rem); }
+.dn-diapo.grande h2 { font-size: clamp(1.8rem, 3.4vw, 3.6rem); }
+.dn-diapo.grande .dn-diapo-barra { height: 8px; }
+.dn-tut-tele > .dn-diapo { flex: 1; align-content: center; }
+.dn-diapo.grande .dn-diapo-cuerpo { grid-template-columns: 1.3fr 1fr; align-items: center; gap: clamp(16px, 2.4vw, 44px); }
+.dn-diapo.grande .dn-diapo-texto ul { font-size: clamp(1rem, 1.55vw, 1.75rem); gap: clamp(8px, 1vw, 18px); }
+.dn-diapo.grande .dn-diapo-app, .dn-diapo.grande .dn-diapo-pag { font-size: clamp(.9rem, 1.2vw, 1.35rem); }
+@media (min-width: 900px) { .dn-tut .dn-diapo-cuerpo { grid-template-columns: 1.1fr 1fr; align-items: start; } }

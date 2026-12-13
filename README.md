@@ -63,7 +63,8 @@ src/
       ficha.js, logica.js (reglas puras), acciones.js, index.jsx (juego y tablero)
     dune/                  compañero de mesa para Dune: La guerra de Arrakis (2 contra 2): ronda, dados, Tanque,
                            marcadores, especia y vetos; asientos por móvil (bando o mesa); el Objetivo secreto va en el secreto de cada móvil Atreides
-      ficha.js, datos.js, textos.js (chuleta y FAQ), logica.js (reglas puras), acciones.js, index.jsx (móviles y tele)
+      ficha.js, datos.js, textos.js (chuleta y FAQ), logica.js (reglas puras), acciones.js, index.jsx (móviles y tele),
+      tutorial.js (guion del reglamento), figuras.jsx (dibujos propios), Tutorial.jsx (tutorial y PanelSala)
 database.rules.json        reglas de seguridad (protegen todo)
 tests/                     reglas (npm run test:rules) y recorrido completo en modo demo
 ```
@@ -72,11 +73,13 @@ tests/                     reglas (npm run test:rules) y recorrido completo en m
 
 1. Crea `src/juegos/<id>/` con:
    - `ficha.js`: `id`, `titulo`, `resumen`, `jugadores`, `duracion`, `color`, `reglas[]`,
-     `asientos` (`equipos`, `individual`, `duelo` o `grupos` con nombre propio y `comprobar(jugadores)`), `opciones` y `opcionesPorDefecto`, `iniciar(jugadores, opciones)` → estado inicial
+     `textoLanzar(opciones)` (opcional, texto del botón de lanzar), `asientos` (`equipos`, `individual`, `duelo` o `grupos` con nombre propio y `comprobar(jugadores, opciones)`), `opciones` y `opcionesPorDefecto`, `iniciar(jugadores, opciones)` → estado inicial
      (con `phase` distinto de `lobby`). Opcionales: `alSalirJugador(estado, jugadores, uid)`,
      `resumenEstado(estado)` y `entrarConLaPartidaEmpezada`.
    - `index.jsx`: componente por defecto que recibe `{ net, code, room, uid, secret, ficha, onVolverALaSala }`
      y, opcionalmente, `export function Tablero({ room, ficha, net, code })` para las pantallas (solo datos públicos).
+     También opcional: `export function PanelSala({ net, code, room, ficha })`, un panel para los organizadores que siguen la
+     partida desde la vista de sala sin estar sentados (lo usa el tutorial de Dune).
 2. Regístralo en `src/juegos/catalogo.js`.
 3. Juegos de cartas: para la tele, `src/nucleo/MesaRedonda.jsx` sienta a los jugadores alrededor de una mesa
    (J1, J2… a la misma distancia) y pone delante de cada uno la carta que ha bajado (lo usan Seas of Strife, The Mind, Skull King, Prey Another Day y Schadenfreude).
@@ -147,6 +150,7 @@ python tests/partida_prey.py http://localhost:4175/        # Prey Another Day: p
 python tests/partida_schaden.py http://localhost:4175/     # Schadenfreude: ronda a 4 con tele, siguiente ronda y fin de partida
 python tests/partida_dune.py http://localhost:4175/        # Dune: 2 contra 2 con tele, una ronda, un móvil sin batería y otro nuevo, victoria al tomar Arrakeen
 python tests/partida_dune_mesa.py http://localhost:4175/   # Dune: 4 personas con un solo móvil para todos
+python tests/partida_dune_tutorial.py http://localhost:4175/ # Dune: tutorial lanzado por el admin (TUT_CAPTURAS=1 guarda la tele y el móvil de cada paso)
 ```
 
 En modo demo cada pestaña es una persona, y se entra como admin con cualquier usuario y la

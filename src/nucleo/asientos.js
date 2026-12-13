@@ -3,7 +3,7 @@
 //   { tipo: 'equipos', equipos: ['A', 'B'], min: 1, max: 5 }  → un grupo por equipo
 //   { tipo: 'individual', min: 3, max: 8 }                     → un único grupo «J»
 //   { tipo: 'duelo' }                                          → dos grupos de un asiento: «1» y «2»
-//   { tipo: 'grupos', grupos: [{ id, label, min, max }], comprobar(players) }
+//   { tipo: 'grupos', grupos: [{ id, label, min, max }], comprobar(players, settings) }
 //                                                              → grupos con nombre propio (p. ej. Dune: una
 //                                                                subfacción por asiento); `comprobar` (opcional)
 //                                                                devuelve el texto de lo que falta, o null
@@ -33,13 +33,13 @@ export const hayHueco = (players, ficha, g, settings) => enGrupo(players, g).len
 
 export const sePuedeLanzar = (players, ficha, settings) =>
   grupos(ficha, settings).every((g) => { const n = enGrupo(players, g.id).length; return n >= g.min && n <= g.max; })
-  && !asientosDe(ficha, settings).comprobar?.(players);
+  && !asientosDe(ficha, settings).comprobar?.(players, settings);
 
 export function faltan(players, ficha, settings) {
   const gs = grupos(ficha, settings);
   const tipo = asientosDe(ficha, settings).tipo;
   if (gs.some((g) => enGrupo(players, g.id).length > g.max)) return `Sobran jugadores (máx. ${gs[0].max}${tipo === 'equipos' ? ' por equipo' : ''})`;
-  const extra = asientosDe(ficha, settings).comprobar?.(players);
+  const extra = asientosDe(ficha, settings).comprobar?.(players, settings);
   if (extra) return extra;
   if (tipo === 'duelo') return 'Faltan jugadores (2 asientos)';
   if (tipo === 'equipos') return `Faltan jugadores (mín. ${gs[0].min} por equipo)`;

@@ -115,7 +115,7 @@ export const FAQ = [
   ['¿Puede una Legión dejar a un Líder solo?', 'No, los Líderes siempre van con al menos 1 unidad.'],
   ['¿Puedo colocar un Ornitóptero, explorar con él y poner otro vehículo en la misma Zona?', 'Sí: las acciones libres pueden interrumpir una acción.'],
   ['¿El Acopio exige mantener los marcadores del Imperio?', 'No, pero esa especia ya no se puede gastar en otra cosa.'],
-  ['¿Las ✸ que salen de un ✦ las anulan los Sardaukar y Fedaykin?', 'Sí.'],
+  ['¿Los ⛨ que salen de un ✦ (habilidad de Líder) los anulan los Sardaukar y Fedaykin?', 'Sí.'],
   ['Veto de CHOAM con Legiones de 6', 'El límite pasa a 5: se retiran las que sobren al momento.'],
   ['Transporte de tropas: ¿el destino tiene que estar conectado al Ornitóptero?', 'No, solo el Área de salida. Una sola vez por Legión y turno.'],
   ['Hay que cambiar una Élite por Regular y no quedan Regulares', 'Se quita la Élite.'],
@@ -143,5 +143,6 @@ export const REGLAS_FICHA = [
   'Dados: cada facción tira los suyos y los apunta; la app los reparte entre los dos compañeros como dice el reglamento (y se pueden corregir). En las acciones, quien gasta un dado lo toca en su móvil; la app lleva el turno, el Tanque y el Poder del desierto.',
   'Marcadores: Supremacía, Presciencia y La especia debe manar, con sus hitos (Líderes que entran, tokens Bene Gesserit, Atómicas) y los vetos activos.',
   'Objetivo secreto: lo apuntan los Atreides y solo lo guardan sus móviles (nunca la tele ni los Harkonnen). Si entra un móvil Atreides nuevo, otro que lo tenga se lo pasa solo; si no queda ninguno, se vuelve a apuntar con la carta. La app comprueba la victoria al final de cada ronda y al tomar Arrakeen.',
+  'Modo «Tutorial del reglamento» (opción de la sala): el admin lo lanza aunque no haya nadie sentado y pasa los pasos (unos 45, con dibujos y la página del reglamento oficial) desde su móvil o desde la sala; la tele y los móviles le siguen y cada móvil puede mirar pasos anteriores.',
   'Si alguien se equivoca, «Deshacer» vuelve atrás lo último (hasta 6 pasos). En la tele se ve todo lo público y la cuenta atrás de los Conos de silencio.',
 ];

@@ -14,7 +14,8 @@ import {
 } from './datos.js';
 
 // Personas en cada bando: 2 = partida compartida (Casa + Aliado, tableros de 3-4 jugadores)
-export const DEFAULT_SETTINGS = { jugA: 2, jugH: 2 };
+// modo: 'partida' o 'tutorial' (el admin explica el reglamento paso a paso en la tele y los móviles)
+export const DEFAULT_SETTINGS = { modo: 'partida', jugA: 2, jugH: 2 };
 const MAX_LOG = 14;
 const MAX_HIST = 6;
 
@@ -36,8 +37,9 @@ const moviles = (players, t) => Object.entries(players || {}).filter(([, p]) => 
 // Móviles que pueden guardar el Objetivo secreto: los Atreides y el de la mesa
 export const movilesConObjetivo = (players) => [...moviles(players, 'A'), ...moviles(players, MESA)];
 
-// Para lanzar: algún móvil que lleve a cada bando
-export function faltanFacciones(players) {
+// Para lanzar: algún móvil que lleve a cada bando (el tutorial se lanza aunque no haya nadie sentado)
+export function faltanFacciones(players, settings) {
+  if (settings?.modo === 'tutorial') return null;
   const hay = (f) => moviles(players, f).length || moviles(players, MESA).length;
   const falta = Object.keys(FACCIONES).filter((f) => !hay(f));
   return falta.length ? `Falta un móvil ${falta.map((f) => FACCIONES[f].nombre).join(' y ')}` : null;
@@ -49,6 +51,7 @@ const lideresIniciales = () => Object.fromEntries(ORDEN_LIDERES.map((id) => [id,
 
 export function startGame(players, settings) {
   const cfg = { ...DEFAULT_SETTINGS, ...(settings || {}) };
+  if (cfg.modo === 'tutorial') return { phase: 'tutorial', gameId: Math.random().toString(36).slice(2, 8), cfg, tut: 0 };
   const comp = { A: Number(cfg.jugA) !== 1, H: Number(cfg.jugH) !== 1 };
   return {
     phase: 'juego',
@@ -660,3 +663,13 @@ export function revelarObjetivo(s0, obj) {
 }
 
 export const objetivoValido = (o) => !!o && ORDEN_PRESCIENCIA.every((m) => Number.isInteger(o[m]) && o[m] >= 0 && o[m] <= MAX_PRESCIENCIA);
+
+// ---------- tutorial ----------
+
+// Ir a un paso del tutorial (lo hace el admin; todos los móviles y la tele lo siguen)
+export function irTutorial(s0, n, total) {
+  if (!s0 || s0.phase !== 'tutorial') return undefined;
+  const tut = clamp(Math.floor(n), 0, Math.max(0, total - 1));
+  if (tut === (s0.tut || 0)) return undefined;
+  return { ...s0, tut };
+}

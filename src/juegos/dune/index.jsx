@@ -10,7 +10,10 @@ import {
   ORDEN_ASENTAMIENTOS, ATOMICAS, LIDERES, ORDEN_LIDERES, NOMBRE_PASO, PASOS, DECIDE, MAX_PRESCIENCIA_RONDA, otra,
 } from './datos.js';
 import { comprobaciones, CHULETA, FAQ } from './textos.js';
+import { TutorialMovil, TutorialTele } from './Tutorial.jsx';
 import './dune.css';
+
+export { PanelSala } from './Tutorial.jsx';
 
 // Móviles sentados en un bando (y el de la mesa), con si están conectados
 const movilesDe = (room, f) => Object.values(room.players || {}).filter((p) => p.team === f || p.team === L.MESA)
@@ -28,7 +31,12 @@ function useAhora(activo) {
 }
 const mmss = (ms) => { const x = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
 
+// En modo tutorial, el guion del reglamento; si no, la partida
 export default function Dune(props) {
+  return props.room.state?.phase === 'tutorial' ? <TutorialMovil {...props} /> : <Partida {...props} />;
+}
+
+function Partida(props) {
   const { net, code, room, uid, secret, onVolverALaSala } = props;
   const s = useMemo(() => L.norm(room.state || {}), [room.state]);
   // Bandos que lleva este móvil: uno, o los dos si es el móvil de la mesa
@@ -892,7 +900,11 @@ function Fin({ s, onVolverALaSala }) {
 
 // ---------- Tablero para la tele ----------
 
-export function Tablero({ room }) {
+export function Tablero(props) {
+  return props.room.state?.phase === 'tutorial' ? <TutorialTele {...props} /> : <TableroPartida {...props} />;
+}
+
+function TableroPartida({ room }) {
   const s = useMemo(() => L.norm(room.state || {}), [room.state]);
   const ahora = useAhora(!!s.cono);
   const conoActivo = s.cono && ahora < s.cono.hasta;
