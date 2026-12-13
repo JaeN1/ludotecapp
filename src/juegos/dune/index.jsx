@@ -706,7 +706,7 @@ function Especia({ s, grande }) {
 function Lideres({ s, f, run, room }) {
   return (
     <>
-      {Object.values(FACCIONES).flatMap((F) => F.subs).map((sub) => {
+      {(f === 'H' ? ['H', 'A'] : ['A', 'H']).flatMap((x) => FACCIONES[x].subs).map((sub) => {
         const fac = SUBS[sub].fac;
         const mios = f === fac && s.phase === 'juego';
         const ids = ORDEN_LIDERES.filter((id) => LIDERES[id].sub === sub && s.lideres[id].e !== 'fuera');
