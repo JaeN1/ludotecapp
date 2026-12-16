@@ -5,6 +5,7 @@ import { cargarJuego, cargarPanelSala, fichaDe } from '../juegos/catalogo.js';
 import { CambiarJuego } from './CambiarJuego.jsx';
 import { sePuedeLanzar, faltan } from '../nucleo/asientos.js';
 import { cambiarJuego, cambiarOpcion, expulsar, aprobarPantalla, emparejarTele, quitarPantalla, convertirEnPantalla, lanzar, levantarse, phaseOf, sentarse, volverALaSala } from '../nucleo/salas.js';
+import { gestiona } from '../nucleo/permisos.js';
 import { Asientos, Pantallas, Mensaje, Opciones } from '../nucleo/ui.jsx';
 
 export function Sala({ net, code, rooms, name, loaded }) {
@@ -22,7 +23,7 @@ export function Sala({ net, code, rooms, name, loaded }) {
   // El componente va con su id: si se cambia de juego, no se pinta el anterior con el estado del nuevo
   useEffect(() => { if (ficha) cargarJuego(ficha.id).then((C) => setJuego({ id: ficha.id, C })); }, [ficha?.id]);
   // Panel para organizadores fuera de los asientos (solo si el juego lo tiene)
-  const organiza = net.member || (room?.host && room.host === net.uid);
+  const organiza = gestiona(net, room);
   useEffect(() => { if (ficha && organiza) cargarPanelSala(ficha.id).then((P) => setPanel({ id: ficha.id, P })); }, [ficha?.id, organiza]);
 
   const act = (p) => Promise.resolve(p).then(() => setError('')).catch((e) => setError(e.message || String(e)));
@@ -40,8 +41,6 @@ export function Sala({ net, code, rooms, name, loaded }) {
   }
 
   // Sala de espera (o partida empezada vista desde fuera)
-  const isHost = room.host === net.uid;
-  const canLaunch = net.member || isHost;
   const playing = phase !== 'lobby' && phase !== 'gameEnd';
   const link = `${location.origin}${location.pathname}#/sala/${code}`;
   return (
@@ -52,7 +51,7 @@ export function Sala({ net, code, rooms, name, loaded }) {
         <Compartir link={link} code={code} titulo={ficha.titulo} />
       </section>
 
-      {phase !== 'lobby' && canLaunch && Panel?.id === ficha.id && Panel.P && (
+      {phase !== 'lobby' && organiza && Panel?.id === ficha.id && Panel.P && (
         <Panel.P net={net} code={code} room={room} ficha={ficha} />
       )}
 
@@ -60,7 +59,7 @@ export function Sala({ net, code, rooms, name, loaded }) {
 
       <section class="card">
         <h2>Asientos</h2>
-        <Asientos room={room} ficha={ficha} uid={net.uid} admin={net.member} playing={playing}
+        <Asientos room={room} ficha={ficha} uid={net.uid} admin={organiza} playing={playing}
           onSit={(g) => act(sentarse(net, rooms, code, ficha, g, name))}
           onKick={(uid) => act(expulsar(net, code, room, ficha, uid))}
           onScreen={(uid) => act(convertirEnPantalla(net, code, room, ficha, uid))} />
@@ -68,20 +67,20 @@ export function Sala({ net, code, rooms, name, loaded }) {
       </section>
 
       <section class="card">
-        <Pantallas room={room} code={code} admin={net.member}
+        <Pantallas room={room} code={code} admin={organiza}
           onPair={(pin) => act(emparejarTele(net, code, pin))}
           onApprove={(uid) => act(aprobarPantalla(net, code, uid))} onRemove={(uid) => act(quitarPantalla(net, code, uid))} />
       </section>
 
-      {canLaunch && (
+      {organiza && (
         <CambiarJuego ficha={ficha} room={room} onChange={(f) => act(cambiarJuego(net, code, room, f))} />
       )}
 
       {phase === 'lobby' && (
         <section class="card">
           <h2>Opciones</h2>
-          <Opciones ficha={ficha} settings={room.settings} editable={isHost || net.member} onChange={(k, v) => act(cambiarOpcion(net, code, k, v))} />
-          {canLaunch ? (
+          <Opciones ficha={ficha} settings={room.settings} editable={organiza} onChange={(k, v) => act(cambiarOpcion(net, code, k, v))} />
+          {organiza ? (
             <button class="btn btn-primary btn-big" data-act="launch" disabled={!sePuedeLanzar(room.players, ficha, room.settings)}
               onClick={() => act(lanzar(net, code, room, ficha))}>
               {sePuedeLanzar(room.players, ficha, room.settings) ? (ficha.textoLanzar?.({ ...(ficha.opcionesPorDefecto || {}), ...(room.settings || {}) }) || 'Lanzar partida') : faltan(room.players, ficha, room.settings)}

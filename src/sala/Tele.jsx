@@ -1,5 +1,5 @@
 // Vista de tele sin emparejar (#/tv o …/tv): enseña un código de 4 letras en grande.
-// Un socio lo escribe en la sala («📺 Pantallas» → «Conectar tele») y la app la lleva sola a #/pantalla/CODIGO/tele.
+// Quien gestiona la sala lo escribe en la sala («📺 Pantallas» → «Conectar tele») y la app la lleva sola a #/pantalla/CODIGO/tele.
 // Si cierran esa sala, la pantalla ofrece «Volver al inicio», que la devuelve aquí con un código nuevo.
 import { useEffect, useState } from 'preact/hooks';
 import { useSinReposo } from '../nucleo/sinReposo.js';

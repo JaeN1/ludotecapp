@@ -6,6 +6,7 @@ import { BotonConfirmar } from '../../nucleo/ui.jsx';
 import * as L from './logica.js';
 import * as A from './acciones.js';
 import '@fontsource/rubik-distressed/latin-400.css';
+import { gestiona } from '../../nucleo/permisos.js';
 
 const { orderOf, nameOf, pilaDe, numeros, cima, quedan } = L;
 const EN_JUEGO = ['concentrar', 'cuenta', 'play', 'estrella'];
@@ -16,7 +17,7 @@ export default function TheMind(props) {
   const mano = A.miMano(secret, s);
   useDeberes(net, code, s, mano);
   const juega = orderOf(s).includes(uid);
-  const admin = net.member;
+  const admin = gestiona(net, room);
   return (
     <main class="screen tm">
       <Cabecera s={s} />

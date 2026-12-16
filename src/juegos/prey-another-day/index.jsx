@@ -5,6 +5,7 @@ import { MesaRedonda } from '../../nucleo/MesaRedonda.jsx';
 import { BotonConfirmar } from '../../nucleo/ui.jsx';
 import * as L from './logica.js';
 import * as A from './acciones.js';
+import { gestiona } from '../../nucleo/permisos.js';
 
 const { ANIMALES, orderOf, nameOf, vivos, registroDe, textoPaso, usadasDe } = L;
 
@@ -39,7 +40,7 @@ export default function PreyAnotherDay(props) {
       )}
       {s.phase === 'roundEnd' && <FinRonda net={net} code={code} s={s} room={room} uid={uid} />}
       {s.phase === 'gameEnd' && <FinPartida s={s} room={room} uid={uid} onVolverALaSala={onVolverALaSala} />}
-      {net.member && L.EN_RONDA.includes(s.phase) && (
+      {gestiona(net, room) && L.EN_RONDA.includes(s.phase) && (
         <div class="center">
           <BotonConfirmar class="link" label="Empezar de nuevo esta ronda"
             confirm="¿Empezar otra vez esta ronda? (las fichas de comida se conservan)" onConfirm={() => A.repetirRonda(net, code, room)} />

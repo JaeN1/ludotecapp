@@ -82,12 +82,13 @@ export async function recolocarme(net, code, room, ficha) {
 export const volverALaSala = (net, code) => net.set(`rooms/${code}/state`, { phase: 'lobby' });
 
 export async function cerrarSalas(net, codes) {
+  // Datos voluminosos de los juegos (p. ej. los trazos de Artista falso): aparte, para que un fallo no impida cerrar,
+  // y antes que la sala: un usuario solo puede borrarlos mientras la sala exista y conste que es suya
+  const extra = Object.fromEntries(codes.map((c) => [`jugadas/${c}`, null]));
+  await net.update(extra).catch((e) => console.warn('[salas] jugadas', e));
   const updates = {};
   for (const c of codes) { updates[`rooms/${c}`] = null; updates[`secrets/${c}`] = null; }
   await net.update(updates);
-  // Datos voluminosos de los juegos (p. ej. los trazos de Artista falso): aparte, para que un fallo no impida cerrar
-  const extra = Object.fromEntries(codes.map((c) => [`jugadas/${c}`, null]));
-  await net.update(extra).catch((e) => console.warn('[salas] jugadas', e));
 }
 
 export function expulsar(net, code, room, ficha, uid) {
@@ -110,7 +111,7 @@ export function haceCuanto(ts) {
 }
 
 // ---------- Pantallas (dispositivos de visualización: tele, iPad en la mesa…) ----------
-// Una pantalla no juega: muestra el tablero público del juego. Solo un socio la activa.
+// Una pantalla no juega: muestra el tablero público del juego. Solo la activa quien gestiona la sala.
 
 export const pedirPantalla = (net, code, name) =>
   net.set(`rooms/${code}/screens/${net.uid}`, { name: cleanName(name) || 'Pantalla', approved: false, at: net.stamp() });
@@ -120,7 +121,7 @@ export const aprobarPantalla = (net, code, uid) => net.set(`rooms/${code}/screen
 export const quitarPantalla = (net, code, uid) => net.remove(`rooms/${code}/screens/${uid}`);
 
 // Emparejar una tele con un código corto: la tele abre #/tv (o …/tv) y enseña 4 letras;
-// un socio las escribe en la sala y la tele pasa a ser pantalla activa sin teclear el código de la sala.
+// quien gestiona la sala las escribe en la sala y la tele pasa a ser pantalla activa sin teclear el código de la sala.
 const PIN_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const nuevoPin = () => Array.from({ length: 4 }, () => PIN_CHARS[Math.floor(Math.random() * PIN_CHARS.length)]).join('');
 export const limpiarPin = (s) => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);

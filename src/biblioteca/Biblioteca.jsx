@@ -5,6 +5,7 @@ import { sePuedeLanzar, faltan } from '../nucleo/asientos.js';
 import {
   abrirSala, sentarse, levantarse, lanzar, cerrarSalas, expulsar, aprobarPantalla, emparejarTele, quitarPantalla, convertirEnPantalla, volverALaSala, cambiarOpcion, cambiarJuego, phaseOf, haceCuanto,
 } from '../nucleo/salas.js';
+import { gestiona, puedeAbrir } from '../nucleo/permisos.js';
 import { Carrusel } from './Carrusel.jsx';
 import { CambiarJuego } from '../sala/CambiarJuego.jsx';
 import { Asientos, Pantallas, BotonConfirmar, Modal, Opciones } from '../nucleo/ui.jsx';
@@ -22,13 +23,13 @@ const statusText = (s) => {
 export function Biblioteca({ net, name, online, rooms, onViewing }) {
   const [info, setInfo] = useState(null);
   const [error, setError] = useState('');
-  const admin = net.member;
+  const abre = puedeAbrir(net); // owner, admin o usuario; gestionar cada sala va aparte (gestiona)
   const act = (p) => Promise.resolve(p).then(() => setError('')).catch((e) => setError(e.message || String(e)));
 
   const list = Object.entries(rooms || {})
-    .filter(([, r]) => r?.host && (admin || phaseOf(r) !== 'gameEnd' || r.players?.[net.uid]))
+    .filter(([, r]) => r?.host && (gestiona(net, r) || phaseOf(r) !== 'gameEnd' || r.players?.[net.uid]))
     .sort(([, a], [, b]) => (phaseOf(a) === 'lobby' ? 0 : 1) - (phaseOf(b) === 'lobby' ? 0 : 1) || (b.createdAt || 0) - (a.createdAt || 0));
-  const idle = Object.entries(rooms || {}).filter(([, r]) => r?.host && !Object.values(r.players || {}).some((p) => p.online !== false)).map(([c]) => c);
+  const idle = Object.entries(rooms || {}).filter(([, r]) => r?.host && gestiona(net, r) && !Object.values(r.players || {}).some((p) => p.online !== false)).map(([c]) => c);
   const people = Object.entries(online || {}).filter(([, p]) => p?.name).sort(([, a], [, b]) => (a.at || 0) - (b.at || 0));
 
   const showInfo = (f) => { setInfo(f); onViewing(f?.id || null); };
@@ -50,7 +51,7 @@ export function Biblioteca({ net, name, online, rooms, onViewing }) {
 
       <section>
         <div class="section-head"><h2>Salas</h2>
-          {admin && idle.length > 0 && (
+          {idle.length > 0 && (
             <BotonConfirmar label={idle.length === 1 ? 'Cerrar la sala sin nadie conectado' : `Cerrar las ${idle.length} salas sin nadie conectado`}
               confirm={`¿Cerrar ${idle.length === 1 ? '1 sala' : `${idle.length} salas`}?`} onConfirm={() => act(cerrarSalas(net, idle))} />
           )}
@@ -58,15 +59,15 @@ export function Biblioteca({ net, name, online, rooms, onViewing }) {
         {error && <p class="error" role="alert">{error}</p>}
         <div class="rooms">
           {list.map(([code, r]) => (
-            <SalaCard key={code} net={net} code={code} room={r} rooms={rooms} name={name} admin={admin} act={act} online={online} />
+            <SalaCard key={code} net={net} code={code} room={r} rooms={rooms} name={name} act={act} online={online} />
           ))}
-          {!list.length && <p class="hint">{admin ? 'No hay salas abiertas. Abre una desde la lista de juegos.' : 'No hay salas abiertas. Cuando el organizador abra una, aparecerá aquí.'}</p>}
+          {!list.length && <p class="hint">{abre ? 'No hay salas abiertas. Abre una desde la lista de juegos.' : 'No hay salas abiertas. Cuando el organizador abra una, aparecerá aquí.'}</p>}
         </div>
       </section>
 
       <section>
         <div class="section-head"><h2>Juegos</h2></div>
-        <Carrusel fichas={FICHAS} admin={admin} onInfo={showInfo} onOpen={(f) => act(abrirSala(net, f))} />
+        <Carrusel fichas={FICHAS} admin={abre} onInfo={showInfo} onOpen={(f) => act(abrirSala(net, f))} />
       </section>
 
       {info && (
@@ -76,14 +77,14 @@ export function Biblioteca({ net, name, online, rooms, onViewing }) {
           <p class="meta"><span>👥 {info.jugadores} jugadores</span><span>⏱ {info.duracion}</span></p>
           <h3>Cómo se juega</h3>
           <ol class="rules-list">{info.reglas.map((x, i) => <li key={i}>{x}</li>)}</ol>
-          {admin && <button class="btn btn-primary" onClick={() => { showInfo(null); act(abrirSala(net, info)); }}>Abrir sala de {info.titulo}</button>}
+          {abre && <button class="btn btn-primary" onClick={() => { showInfo(null); act(abrirSala(net, info)); }}>Abrir sala de {info.titulo}</button>}
         </Modal>
       )}
     </main>
   );
 }
 
-function SalaCard({ net, code, room: r, rooms, name, admin, act, online }) {
+function SalaCard({ net, code, room: r, rooms, name, act, online }) {
   const ficha = fichaDe(r.game);
   if (!ficha) return null;
   const phase = phaseOf(r);
@@ -92,6 +93,7 @@ function SalaCard({ net, code, room: r, rooms, name, admin, act, online }) {
   const seated = r.players?.[net.uid];
   const resumen = ficha.resumenEstado?.(r.state);
   const isHost = r.host === net.uid;
+  const admin = gestiona(net, r);
   const opener = r.players?.[r.host]?.name || online?.[r.host]?.name || (isHost ? name : 'el organizador');
 
   return (
@@ -111,8 +113,8 @@ function SalaCard({ net, code, room: r, rooms, name, admin, act, online }) {
       <Pantallas room={r} code={code} admin={admin}
         onPair={(pin) => act(emparejarTele(net, code, pin))}
         onApprove={(uid) => act(aprobarPantalla(net, code, uid))} onRemove={(uid) => act(quitarPantalla(net, code, uid))} />
-      {lobby && (admin || isHost) && (
-        <Opciones ficha={ficha} settings={r.settings} editable={isHost || admin} onChange={(k, v) => act(cambiarOpcion(net, code, k, v))} />
+      {lobby && admin && (
+        <Opciones ficha={ficha} settings={r.settings} editable={admin} onChange={(k, v) => act(cambiarOpcion(net, code, k, v))} />
       )}
       {admin && <CambiarJuego compacto ficha={ficha} room={r} onChange={(f) => act(cambiarJuego(net, code, r, f))} />}
       <div class="row actions">

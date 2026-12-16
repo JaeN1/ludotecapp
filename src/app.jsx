@@ -1,6 +1,9 @@
-// Aplicación: conexión, nombre, presencia en la biblioteca y navegación (#/ y #/sala/CODIGO)
+// Aplicación: conexión, nombre, presencia en la biblioteca y navegación (#/, #/sala/CODIGO y #/usuarios)
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { connect } from './nucleo/red/index.js';
+import { esAdmin, rolDe, ROLES } from './nucleo/permisos.js';
+import { esEmail, textoError } from './nucleo/usuarios.js';
+import { Cuenta, Usuarios } from './biblioteca/Usuarios.jsx';
 import { cleanCode, cleanName, phaseOf } from './nucleo/salas.js';
 import { Marca, Mensaje, Modal, BotonPantallaCompleta } from './nucleo/ui.jsx';
 import { Biblioteca } from './biblioteca/Biblioteca.jsx';
@@ -10,13 +13,6 @@ import { Pantalla } from './sala/Pantalla.jsx';
 import { Tele } from './sala/Tele.jsx';
 
 const NAME_KEY = 'biblioteca-nombre';
-const AUTH_ERRORS = {
-  'auth/invalid-credential': 'Usuario o contraseña incorrectos.',
-  'auth/invalid-email': 'Ese usuario no es válido.',
-  'auth/user-disabled': 'Esta cuenta está desactivada.',
-  'auth/too-many-requests': 'Demasiados intentos. Espera un poco y vuelve a probar.',
-  'auth/network-request-failed': 'Sin conexión. Revisa tu red.',
-};
 
 function parseRoute() {
   const h = location.hash.replace(/^#\/?/, '');
@@ -25,6 +21,7 @@ function parseRoute() {
   const t = h.match(/^pantalla\/([A-Za-z0-9]{6})(\/tele)?/);
   if (t) return { pantalla: cleanCode(t[1]), tele: !!t[2] }; // …/tele: llegó desde #/tv (sabe volver allí)
   if (/^tv\/?$/i.test(h)) return { tv: true };
+  if (/^usuarios\/?$/i.test(h)) return { usuarios: true };
   if (/^[A-Za-z0-9]{6}$/.test(h)) return { sala: cleanCode(h) }; // enlaces antiguos #CODIGO
   if (!h && /\/tv\/?$/i.test(location.pathname)) return { tv: true }; // …/ludotecapp/tv
   return {};
@@ -40,6 +37,8 @@ export function App() {
   const [online, setOnline] = useState({});
   const [viewing, setViewing] = useState(null);
   const [login, setLogin] = useState(false);
+  const [cuenta, setCuenta] = useState(false);
+  const [, setRol] = useState('');
   const presence = useRef(null);
   const phases = useRef({});
 
@@ -53,10 +52,13 @@ export function App() {
   useEffect(() => { if (route.tv && !name) { localStorage.setItem(NAME_KEY, 'Tele'); setName('Tele'); } }, [route.tv]);
   useEffect(() => {
     if (!net) return;
-    if (!name && net.memberName) setName(net.memberName);
+    if (!name && net.nombreCuenta) setName(net.nombreCuenta);
     const a = net.subscribe('rooms', (v) => setRooms(v || {}), () => setRooms({}));
     const b = net.subscribe('lobby', (v) => setOnline(v || {}));
-    return () => { a(); b(); };
+    // Si me cambian el rol o me desactivan, se nota al momento sin recargar
+    const c = net.cuenta && !net.owner
+      ? net.subscribe(`usuarios/${net.uid}`, (f) => { net.rol = rolDe(false, f); setRol(net.rol); }) : () => {};
+    return () => { a(); b(); c(); };
   }, [net]);
 
   const ready = net && name && !askName;
@@ -115,12 +117,13 @@ export function App() {
       <header class="top">
         <Marca />
         <div class="who">
-          {(route.sala || route.pantalla) && <a class="link" href="#/">← LudotecAPP</a>}
+          {(route.sala || route.pantalla || route.usuarios) && <a class="link" href="#/">← LudotecAPP</a>}
           <BotonPantallaCompleta />
           <button class="link" onClick={() => setAskName(true)} title="Cambiar nombre">{name} ✎</button>
-          {net.member
-            ? <><span class="badge-admin">admin</span><button class="link" onClick={logout}>Salir de admin</button></>
-            : <button class="link" onClick={() => setLogin(true)}>Acceso admin</button>}
+          {esAdmin(net) && !route.usuarios && <a class="link" href="#/usuarios">Usuarios</a>}
+          {net.cuenta
+            ? <button class={`badge-admin rol-${net.rol || 'baja'}`} data-act="cuenta" title="Mi cuenta" onClick={() => setCuenta(true)}>{(ROLES[net.rol] || 'Sin permisos').toLowerCase()} ▾</button>
+            : <button class="link" onClick={() => setLogin(true)}>Iniciar sesión</button>}
         </div>
       </header>
       {route.tv
@@ -129,10 +132,13 @@ export function App() {
         ? <Pantalla net={net} code={route.pantalla} tele={route.tele} rooms={rooms || {}} loaded={rooms !== undefined} name={name} />
         : route.sala
         ? <Sala net={net} code={route.sala} rooms={rooms || {}} loaded={rooms !== undefined} name={name} />
+        : route.usuarios
+        ? <Usuarios net={net} />
         : <Biblioteca net={net} name={name} online={online} rooms={rooms || {}} onViewing={setViewing} />}
       {(route.pantalla || route.tv) && <BotonPantallaCompleta flotante />}
       {login && <LoginModal net={net} rooms={rooms} presence={presence} onClose={() => setLogin(false)} />}
-      {net.mode === 'demo' && <p class="demo-note">Modo demo: cada pestaña es una persona. Admin: cualquier usuario con la contraseña «demo».</p>}
+      {cuenta && <Cuenta net={net} onLogout={logout} onClose={() => setCuenta(false)} />}
+      {net.mode === 'demo' && <p class="demo-note">Modo demo: cada pestaña es una persona. Owner: cualquier usuario con la contraseña «demo».</p>}
     </>
   );
 }
@@ -159,10 +165,18 @@ function NameScreen({ initial, invite, onDone }) {
 function LoginModal({ net, rooms, presence, onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
+  const form = useRef(null);
+  const olvidada = async () => {
+    const u = form.current.user.value.trim();
+    setError(''); setAviso('');
+    if (!esEmail(u)) { setAviso('Escribe arriba tu email y vuelve a pulsar. Si entras con un nombre de usuario, pide a quien te dio la cuenta que te cree otra.'); return; }
+    try { await net.recuperarClave(u); setAviso(`Si hay una cuenta con ${u}, recibirás un correo para poner una contraseña nueva. Mira también en spam.`); } catch (err) { setError(textoError(err)); }
+  };
   const submit = async (e) => {
     e.preventDefault();
     const f = e.currentTarget;
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setAviso('');
     // Al cambiar de identidad, se libera el asiento en salas que aún no han empezado y se sale de «Conectados»
     const updates = {};
     for (const [c, r] of Object.entries(rooms || {})) {
@@ -177,17 +191,19 @@ function LoginModal({ net, rooms, presence, onClose }) {
     } catch (err) {
       if (prev) presence.current = net.presenceEntry(`lobby/${net.uid}`, prev);
       setBusy(false);
-      setError(AUTH_ERRORS[err.code] || 'No se pudo iniciar sesión.');
+      setError(textoError(err, 'No se pudo iniciar sesión.'));
     }
   };
   return (
     <Modal onClose={onClose}>
-      <h2>Acceso admin</h2>
-      <p class="hint">Para quien organiza: abrir salas, lanzar partidas, cerrar salas y expulsar.</p>
-      <form onSubmit={submit} autocomplete="on">
-        <label class="field"><span>Usuario</span><input name="user" autocomplete="username" autocapitalize="none" spellcheck={false} required /></label>
+      <h2>Iniciar sesión</h2>
+      <p class="hint">Solo hace falta para abrir salas y organizar partidas. Para jugar basta con tu nombre.</p>
+      <form ref={form} onSubmit={submit} autocomplete="on">
+        <label class="field"><span>Usuario o email</span><input name="user" autocomplete="username" autocapitalize="none" spellcheck={false} required /></label>
         <label class="field"><span>Contraseña</span><input name="pass" type="password" autocomplete="current-password" required /></label>
-        <button class="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Entrando…' : 'Entrar como admin'}</button>
+        <button class="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Entrando…' : 'Iniciar sesión'}</button>
+        <button class="link" type="button" data-act="olvidada" onClick={olvidada}>He olvidado mi contraseña</button>
+        {aviso && <p class="hint" role="status">{aviso}</p>}
         {error && <p class="error" role="alert">{error}</p>}
       </form>
     </Modal>

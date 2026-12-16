@@ -21,7 +21,8 @@ const base = {
       public: { 'g1-1-0': { A: 'Rojo' } },
     },
   },
-  members: { zoe: 'Zoe' },
+  members: { zoe: 'Zoe' }, // owner (solo se da de alta en la consola)
+  usuarios: { ana: { nombre: 'Ana', usuario: 'ana', rol: 'usuario', activo: true, creado: now } }, // ana abrió la sala
   secrets: { [CODE]: { beto: { key: 'g1-1', cards: '1,3,5', choice: 3, clues: { A: 'Rojo', B: 'Cuento', C: 'Bosque' } } } },
 };
 
@@ -93,7 +94,7 @@ no(as('ana').write(`/secrets/${CODE}/beto/clues`, { A: 'x' }), 'nadie escribe lo
 ok(as('zoe').read('/rooms'), 'un socio ve todas las salas');
 ok(as('zoe').write(`/rooms/${CODE}`, null), 'un socio cierra una sala');
 ok(as('zoe').write(`/secrets/${CODE}`, null), 'un socio borra los secretos de una sala cerrada');
-no(as('ana').write(`/rooms/${CODE}`, null), 'un jugador normal no cierra la sala');
+no(as('beto').write(`/rooms/${CODE}`, null), 'un jugador normal no cierra la sala');
 no(as('zoe').write(`/rooms/${CODE}`, { host: 'zoe' }), 'el permiso de socio solo sirve para borrar la sala, no para reescribirla');
 no(as('zoe').read(`/secrets/${CODE}/beto`), 'un socio tampoco lee las pistas ocultas');
 ok(as('zoe').update('/', {
@@ -101,8 +102,8 @@ ok(as('zoe').update('/', {
   [`rooms/${CODE}/banned/beto`]: true,
   [`rooms/${CODE}/state`]: { phase: 'write', round: 1 },
 }), 'un socio expulsa a un jugador y reinicia la ronda');
-no(as('ana').write(`/rooms/${CODE}/banned/beto`, true), 'un jugador normal no expulsa');
-no(as('ana').write(`/rooms/${CODE}/players/beto`, null), 'un jugador normal no saca a otro');
+no(as('beto').write(`/rooms/${CODE}/banned/ana`, true), 'un jugador normal no expulsa');
+no(as('beto').write(`/rooms/${CODE}/players/ana`, null), 'un jugador normal no saca a otro');
 const banned = as('zoe').write(`/rooms/${CODE}/banned/beto`, true).newDatabase.as({ uid: 'beto' });
 no(banned.write(`/rooms/${CODE}/players/beto`, { name: 'Beto', team: 'B', joinedAt: now }), 'un expulsado no puede volver a entrar');
 
@@ -120,7 +121,7 @@ ok(as('tv').write(`/rooms/${CODE}/screens/tv`, { name: 'TV salón', approved: fa
 no(as('tv').write(`/rooms/${CODE}/screens/tv`, { name: 'TV salón', approved: true, at: now }), 'una pantalla no se aprueba a sí misma');
 no(as('tv').write(`/rooms/${CODE}/screens/otra`, { name: 'X', approved: false }), 'no se registra otra pantalla ajena');
 ok(as('zoe').write(`/rooms/${CODE}/screens/tv`, { name: 'TV salón', approved: true }), 'un socio aprueba la pantalla');
-no(as('ana').write(`/rooms/${CODE}/screens/tv`, { name: 'TV salón', approved: true }), 'un jugador normal no aprueba pantallas');
+no(as('beto').write(`/rooms/${CODE}/screens/tv`, { name: 'TV salón', approved: true }), 'un jugador normal no aprueba pantallas');
 ok(as('zoe').update('/', { [`rooms/${CODE}/players/beto`]: null, [`rooms/${CODE}/screens/beto`]: { name: 'Beto', approved: true } }), 'un socio convierte a un jugador en pantalla');
 ok(as('zoe').write(`/rooms/${CODE}/screens/tv`, null), 'un socio quita una pantalla');
 
@@ -236,5 +237,95 @@ no(em_('carla').update('/', {
   [`rooms/${CODE}/screens/tele2`]: { name: 'Tele', approved: true, at: now },
   'emparejar/WXYZ': null,
 }), 'quien no es socio no conecta teles');
+
+// ---------- Roles: owner (members), admin y usuario (usuarios) ----------
+const US = 'R0LES2'.replace('0', 'A'); // sala de uma (usuaria)
+const OT = 'OTRA22'.replace('O', 'Q'); // sala de otra persona
+const ficha = (nombre, rol, activo = true) => ({ nombre, usuario: nombre.toLowerCase(), rol, activo, creado: now, por: 'zoe' });
+const sala = (host) => ({
+  host, game: 'triangulacion', createdAt: now, settings: { casual: false }, state: { phase: 'lobby' },
+  players: { beto: { name: 'Beto', team: 'A', joinedAt: now } }, screens: { tv: { name: 'TV', approved: false } },
+});
+const ro = targaryen.database(rules, {
+  rooms: { [US]: sala('uma'), [OT]: sala('zoe'), BAJAS2: sala('baja') },
+  members: { zoe: 'Zoe' },
+  usuarios: { adan: ficha('Adan', 'admin'), alba: ficha('Alba', 'admin'), uma: ficha('Uma', 'usuario'), ugo: ficha('Ugo', 'usuario'), baja: ficha('Baja', 'usuario', false), exad: ficha('Exad', 'admin', false) },
+  secrets: { [US]: { beto: { key: 'x' } }, [OT]: { beto: { key: 'x' } } },
+  jugadas: { [US]: { g: { t0: 'a' } }, [OT]: { g: { t0: 'a' } } },
+  emparejar: { WXYZ: { uid: 'tele2', name: 'Tele', at: now } },
+}, now);
+const ro_ = (uid) => ro.as(uid ? { uid, provider: 'password' } : null);
+
+// Abrir salas
+ok(ro_('adan').write(`/rooms/${NEW}/host`, 'adan'), 'un admin abre salas');
+ok(ro_('uma').write(`/rooms/${NEW}/host`, 'uma'), 'un usuario abre salas');
+no(ro_('baja').write(`/rooms/${NEW}/host`, 'baja'), 'un usuario desactivado no abre salas');
+no(ro_('exad').write(`/rooms/${NEW}/host`, 'exad'), 'un admin desactivado no abre salas');
+no(ro_('beto').write(`/rooms/${NEW}/host`, 'beto'), 'un invitado no abre salas');
+no(ro_('cuentasuelta').write(`/rooms/${NEW}/host`, 'cuentasuelta'), 'una cuenta que no ha dado de alta nadie no abre salas');
+
+// Gestionar salas: el usuario solo la suya; owner y admin, todas
+const gestion = (code) => [
+  ['cerrar la sala', { [`rooms/${code}`]: null, [`secrets/${code}`]: null }],
+  ['borrar los trazos', { [`jugadas/${code}`]: null }],
+  ['cambiar de juego', { [`rooms/${code}/game`]: 'the-mind', [`rooms/${code}/settings`]: { x: true }, [`rooms/${code}/state`]: { phase: 'lobby' }, [`secrets/${code}`]: null }],
+  ['cambiar opciones', { [`rooms/${code}/settings/casual`]: true }],
+  ['expulsar', { [`rooms/${code}/players/beto`]: null, [`rooms/${code}/banned/beto`]: true }],
+  ['lanzar', { [`rooms/${code}/state`]: { phase: 'write' } }],
+  ['activar una pantalla', { [`rooms/${code}/screens/tv/approved`]: true }],
+  ['emparejar la tele', { [`rooms/${code}/screens/tele2`]: { name: 'Tele', approved: true, at: now }, 'emparejar/WXYZ': null }],
+  ['convertir en pantalla', { [`rooms/${code}/players/beto`]: null, [`rooms/${code}/screens/beto`]: { name: 'Beto', approved: true } }],
+];
+for (const [que, cambios] of gestion(US)) {
+  for (const u of ['zoe', 'adan', 'uma']) ok(ro_(u).update('/', cambios), `${u}: ${que} en la sala de uma`);
+  for (const u of ['ugo', 'baja', 'exad', 'invitado']) no(ro_(u).update('/', cambios), `${u}: ${que} en la sala de uma`);
+}
+for (const [que, cambios] of gestion(OT)) {
+  ok(ro_('adan').update('/', cambios), `admin: ${que} en una sala ajena`);
+  no(ro_('uma').update('/', cambios), `usuario: ${que} en una sala ajena`);
+}
+for (const [que, cambios] of gestion('BAJAS2').filter(([q]) => q !== 'borrar los trazos')) no(ro_('baja').update('/', cambios), `desactivado: ${que} en la sala que abrió antes`);
+ok(ro_('adan').write('/lobby/uma', null), 'un admin quita a alguien de conectados');
+no(ro_('uma').write('/lobby/adan', null), 'un usuario no quita a nadie de conectados');
+
+// Ver la lista
+ok(ro_('zoe').read('/usuarios'), 'el owner ve los usuarios');
+ok(ro_('adan').read('/usuarios'), 'un admin ve los usuarios');
+no(ro_('uma').read('/usuarios'), 'un usuario no ve la lista');
+ok(ro_('uma').read('/usuarios/uma'), 'un usuario lee su propia ficha');
+no(ro_('uma').read('/usuarios/adan'), 'un usuario no lee la ficha de otro');
+no(ro_('exad').read('/usuarios'), 'un admin desactivado no ve la lista');
+no(ro_(null).read('/usuarios'), 'sin sesión no se ve la lista');
+
+// Altas
+ok(ro_('zoe').write('/usuarios/n1', ficha('Nuevo', 'usuario')), 'el owner crea usuarios');
+ok(ro_('zoe').write('/usuarios/n1', ficha('Nuevo', 'admin')), 'el owner crea admins');
+ok(ro_('adan').write('/usuarios/n1', ficha('Nuevo', 'usuario')), 'un admin crea usuarios');
+no(ro_('adan').write('/usuarios/n1', ficha('Nuevo', 'admin')), 'un admin no crea admins');
+no(ro_('uma').write('/usuarios/n1', ficha('Nuevo', 'usuario')), 'un usuario no crea usuarios');
+no(ro_('intruso').write('/usuarios/intruso', ficha('Intruso', 'usuario')), 'nadie se da de alta a sí mismo');
+no(ro_('zoe').write('/usuarios/n1', ficha('Nuevo', 'owner')), 'el rol owner no se da desde la app');
+no(ro_('zoe').write('/usuarios/n1', { nombre: 'Nuevo', rol: 'usuario', activo: true }), 'ficha incompleta');
+no(ro_('zoe').write('/usuarios/n1', { ...ficha('Nuevo', 'usuario'), clave: 'x' }), 'campos inventados (nunca se guarda la contraseña)');
+
+// Cambiar roles y desactivar
+ok(ro_('zoe').write('/usuarios/uma/rol', 'admin'), 'el owner nombra admin');
+ok(ro_('zoe').write('/usuarios/adan/rol', 'usuario'), 'el owner quita un admin');
+ok(ro_('zoe').write('/usuarios/adan/activo', false), 'el owner desactiva a un admin');
+ok(ro_('adan').write('/usuarios/uma/activo', false), 'un admin desactiva a un usuario');
+ok(ro_('adan').write('/usuarios/baja/activo', true), 'un admin reactiva a un usuario');
+no(ro_('adan').write('/usuarios/uma/rol', 'admin'), 'un admin no nombra admins');
+no(ro_('adan').write('/usuarios/alba/activo', false), 'un admin no desactiva a otro admin');
+no(ro_('adan').write('/usuarios/alba/rol', 'usuario'), 'un admin no degrada a otro admin');
+no(ro_('adan').write('/usuarios/uma', null), 'un admin no borra fichas');
+no(ro_('uma').write('/usuarios/uma/rol', 'admin'), 'un usuario no se sube el rol');
+no(ro_('baja').write('/usuarios/baja/activo', true), 'un desactivado no se reactiva');
+no(ro_('exad').write('/usuarios/exad/activo', true), 'un admin desactivado no se reactiva');
+no(ro_('exad').write('/usuarios/uma/activo', false), 'un admin desactivado no gestiona usuarios');
+for (const u of ['adan', 'uma']) {
+  no(ro_(u).write('/members/zoe', null), `${u} no quita al owner`);
+  no(ro_(u).write(`/members/${u}`, 'Yo'), `${u} no se hace owner`);
+}
+no(ro_('zoe').write('/members/adan', 'Adan'), 'ni siquiera el owner crea otro owner desde la app');
 
 console.log(`Reglas OK: ${n} comprobaciones`);

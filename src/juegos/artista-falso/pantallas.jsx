@@ -151,7 +151,7 @@ export function Votacion({ net, code, room, uid, secret, admin }) {
   const mine = votos[uid];
   const n = Object.keys(votos).filter((u) => voters.includes(u)).length;
   const missingOff = voters.some((u) => !votos[u] && room.players?.[u]?.online === false);
-  const canClose = n > 0 && (s.qm === uid || room.host === uid || admin || missingOff);
+  const canClose = n > 0 && (s.qm === uid || admin || missingOff);
   const f = nameOf(s, room.players, s.fake);
   const { error, busy, act } = useAct();
   return (

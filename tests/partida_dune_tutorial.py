@@ -28,8 +28,8 @@ with sync_playwright() as pw:
     br = pw.chromium.launch()
     ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2 if TODAS else 1)
     admin = person(ctx, 'Antonio')
-    admin.click('text=Acceso admin'); admin.fill('input[name=user]', 'org'); admin.fill('input[name=pass]', 'demo')
-    admin.click('text=Entrar como admin'); expect(admin.locator('.badge-admin')).to_be_visible()
+    admin.click('text=Iniciar sesión'); admin.fill('input[name=user]', 'org'); admin.fill('input[name=pass]', 'demo')
+    admin.click('.dialog button[type=submit]'); expect(admin.locator('.badge-admin')).to_be_visible()
     admin.click('.game-open[data-juego="dune"]'); admin.click('[data-open="dune"]')
     code = admin.locator('.room .code').inner_text().strip()
     # Muchas teles le dicen a la página que miden 960×540: el tutorial tiene que caber entero sin scroll

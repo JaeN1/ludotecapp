@@ -10,8 +10,8 @@ Publicada en <https://jaen1.github.io/biblioteca/>
 1. Cualquiera entra con **su nombre**, sin cuenta (sesión anónima).
 2. Arriba se ve quién está **conectado** y qué hace: en espera, mirando un juego, sentado en una sala o jugando.
 3. Cada juego se abre en una ventana con su descripción y sus **reglas**.
-4. El organizador pulsa **Acceso admin** e inicia sesión con su usuario de socio.
-5. El admin **abre una sala** de un juego; aparece en «Salas», debajo de los conectados.
+4. Quien organiza pulsa **Iniciar sesión** y entra con su cuenta (ver «Usuarios y roles»).
+5. El organizador **abre una sala** de un juego; aparece en «Salas», debajo de los conectados.
 6. Los jugadores **se sientan** (por equipos, individual o 1 contra 1, según el juego).
 7. El admin ajusta las opciones y pulsa **Lanzar partida**: todos los sentados pasan al juego a la vez.
 
@@ -34,13 +34,16 @@ El admin también puede **expulsar** jugadores, **cerrar salas** (una a una o la
 
 ```
 src/
-  app.jsx                  nombre, presencia, navegación (#/ y #/sala/CODIGO), acceso admin
+  app.jsx                  nombre, presencia, navegación (#/, #/sala/CODIGO, #/usuarios), inicio de sesión
   nucleo/
     red/                   Firebase (firebase.js), modo demo (demo.js), configuración (config.js)
     asientos.js            tipos de asiento: equipos, individual, duelo
     salas.js               abrir, sentarse, lanzar, cambiar de juego, expulsar, cerrar… (común a todos los juegos)
+    permisos.js            roles: quién abre salas y quién gestiona cada una (`gestiona(net, room)`)
+    usuarios.js            altas, roles, contraseñas y textos de error
     ui.jsx                 piezas comunes: asientos, opciones, ventanas, confirmaciones y `Lienzo` (tele sin scroll)
   biblioteca/Biblioteca.jsx  conectados, salas y catálogo
+  biblioteca/Usuarios.jsx  pantalla «Usuarios» y ventana «Mi cuenta»
   sala/Sala.jsx            sala de espera y, al lanzar, el juego
   sala/CambiarJuego.jsx    cambiar de juego sin cerrar la sala (los jugadores se recolocan solos)
   juegos/
@@ -112,10 +115,11 @@ rooms/{CODIGO}/  game, host, createdAt, settings, players/{uid}, screens/{uid}, 
 secrets/{CODIGO}/{uid}     zona privada de cada jugador (solo la lee él)
 jugadas/{CODIGO}/…         datos voluminosos de una partida (trazos de Artista falso), fuera de rooms/
 lobby/{uid}                conectados a la biblioteca
-members/{uid}              socios (admins): se dan de alta a mano en la consola
+members/{uid}              owner: solo se da de alta a mano en la consola
+usuarios/{uid}             nombre, usuario, rol (admin | usuario), activo, creado, por (nunca la contraseña)
 ```
 
-- Solo los **socios** abren salas, expulsan y cierran salas.
+- Abren salas el owner, los admins y los usuarios activos; cada usuario gestiona solo las suyas.
 - Cada jugador escribe solo su asiento y su zona privada.
 - `state` lo modifican los jugadores sentados con funciones puras del juego (transacciones).
 - Para revelar información oculta, el juego pone en `state.authority` el uid de quien puede
@@ -126,11 +130,28 @@ members/{uid}              socios (admins): se dan de alta a mano en la consola
 - `state.turn` es el uid de quien tiene el turno: solo él añade jugadas en `jugadas/{CODIGO}/{ronda}/t{n}`
   (sin poder cambiar las anteriores) y su trazo en directo en `jugadas/{CODIGO}/live`.
 
-## Dar de alta a un admin
+## Usuarios y roles
 
-1. Firebase → Authentication → Usuarios → **Agregar usuario** (correo real o `nombre@biblioteca.local`
-   y contraseña; con el segundo, en la biblioteca basta con escribir `nombre`).
-2. Copia su **UID** y añádelo en Realtime Database → `members` → `UID: "Nombre"`.
+| | Owner | Admin | Usuario | Invitado |
+|---|---|---|---|---|
+| Entrar y jugar | sí | sí | sí | sí |
+| Abrir salas | sí | sí | sí | no |
+| Gestionar salas (lanzar, opciones, cambiar de juego, tele, expulsar, cerrar) | todas | todas | las suyas | no |
+| Crear y desactivar usuarios | sí | sí | no | no |
+| Nombrar, quitar y desactivar admins | sí | no | no | no |
+
+El owner y los admins dan de alta en la web, en **Usuarios** (`#/usuarios`): nombre, usuario o email,
+contraseña inicial y rol. Cada persona cambia su contraseña tocando su rol, arriba a la derecha.
+
+- Los permisos los aplica `database.rules.json`; `permisos.js` solo decide qué botones se ven.
+- Al desactivar a alguien pierde los permisos al momento, pero su cuenta sigue en Authentication
+  (borrarla del todo se hace en la consola).
+- Quien entra con un email real puede recuperar la contraseña por correo. Quien entra con un nombre de usuario
+  (por dentro, `nombre@biblioteca.local`) no: si la olvida, hay que cambiarla en la consola o crearle otra cuenta.
+- Cualquiera podría registrarse en Firebase Auth por su cuenta, pero sin ficha en `usuarios` es un invitado más.
+
+**Dar de alta al owner** (solo en la consola): Authentication → **Agregar usuario**, copia su **UID** y añádelo en
+Realtime Database → `members` → `UID: "Nombre"`. Todo el que esté en `members` es owner.
 
 ## Desarrollo
 
@@ -144,6 +165,7 @@ python tests/partida_demo.py http://localhost:4175/   # recorrido completo con 5
 python tests/partida_dos_moviles.py http://localhost:4175/   # un móvil por equipo
 python tests/partida_viva_voz.py http://localhost:4175/     # modo «A viva voz»
 python tests/partida_pantalla.py http://localhost:4175/     # pantallas (tele / tablet)
+python tests/partida_usuarios.py http://localhost:4175/     # roles: altas, permisos por sala, desactivar y cambiar contraseña
 python tests/partida_tele.py http://localhost:4175/         # tele con código de 4 letras (#/tv) y vuelta al inicio al cerrar la sala
 python tests/partida_artista.py http://localhost:4175/      # Artista falso: 2 rondas con Maestro y una sin él
 python tests/partida_complice.py http://localhost:4175/     # Artista falso, variante «El cómplice»
@@ -159,7 +181,7 @@ python tests/partida_dune_tutorial.py http://localhost:4175/ # Dune: tutorial la
 python tests/partida_dune_tele.py http://localhost:4175/    # Dune: la tele sin scroll de 960×540 a 1920×1200, con vetos, Tanque, Cono y registro largo
 ```
 
-En modo demo cada pestaña es una persona, y se entra como admin con cualquier usuario y la
+En modo demo cada pestaña es una persona, y se entra como owner con cualquier usuario y la
 contraseña `demo`. Con Firebase real, `?pestana` hace que cada pestaña sea un usuario distinto.
 
 Cada `push` a `main` comprueba las reglas, compila y publica en GitHub Pages.

@@ -235,6 +235,24 @@ input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #
 .who { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; justify-content: flex-end; }
 .link { background: none; border: 0; color: var(--muted); font: inherit; font-size: .9rem; text-decoration: underline; cursor: pointer; padding: 6px; }
 .badge-admin { font-size: .72rem; font-weight: 800; background: var(--accent); color: var(--ink); border-radius: 999px; padding: 2px 8px; }
+button.badge-admin { border: 0; font-family: inherit; cursor: pointer; padding: 6px 10px; margin-left: 4px; white-space: nowrap; }
+.badge-admin.rol-admin { background: var(--good); }
+.badge-admin.rol-usuario { background: var(--muted); }
+.badge-admin.rol-baja { background: var(--bg-2); color: var(--muted); }
+.who a.link { white-space: nowrap; }
+.usuario { display: flex; flex-direction: column; gap: 10px; }
+.usuario.baja .usuario-datos > b { color: var(--muted); }
+.usuario-datos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.usuario-datos em { color: var(--muted); font-style: normal; }
+.usuario-login { flex-basis: 100%; color: var(--muted); font-size: .92rem; overflow-wrap: anywhere; }
+.credenciales { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 12px 0; padding: 12px; background: var(--bg-2); border-radius: 12px; }
+.credenciales dt { color: var(--muted); }
+.credenciales dd { margin: 0; font: 600 1rem ui-monospace, Menlo, monospace; overflow-wrap: anywhere; user-select: all; }
+.cambiar-clave { margin: 14px 0 4px; }
+.cambiar-clave summary { cursor: pointer; padding: 8px 0; }
+.dialog .field select { width: 100%; }
+.dialog form > .hint, .dialog form > .error { margin-top: 8px; }
+.dialog form > .hint + .field { margin-top: 10px; }
 .big-icon { width: 72px; height: 72px; }
 .demo-note { margin: 0 16px 16px; }
 .login .btn { width: 100%; }

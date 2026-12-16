@@ -6,6 +6,7 @@ import { volverALaSala, cambiarOpcion } from '../../nucleo/salas.js';
 import * as L from './logica.js';
 import { PASOS_TUTORIAL, SECCIONES, REGLAMENTO } from './tutorial.js';
 import { Figura } from './figuras.jsx';
+import { gestiona } from '../../nucleo/permisos.js';
 
 const N = PASOS_TUTORIAL.length;
 const ir = (net, code, n) => net.transaction(`rooms/${code}/state`, (s) => L.irTutorial(s, n, N));
@@ -14,7 +15,6 @@ async function terminar(net, code) {
   await volverALaSala(net, code);
   await cambiarOpcion(net, code, 'modo', 'partida');
 }
-const organiza = (net, room) => !!(net.member || (room?.host && room.host === net.uid));
 
 // En la tele, la letra del texto baja de 34 a 22 px hasta que cabe entero (los pasos largos)
 function useCabe(ref, activo, paso) {
@@ -80,7 +80,7 @@ export function ControlesTutorial({ net, code, tut }) {
 // Móvil de un jugador sentado (o del admin sentado)
 export function TutorialMovil({ net, code, room }) {
   const tut = room.state?.tut || 0;
-  const admin = organiza(net, room);
+  const admin = gestiona(net, room);
   const [local, setLocal] = useState(null);
   useEffect(() => { setLocal(null); }, [tut]);
   const i = admin || local === null ? tut : local;
@@ -111,7 +111,7 @@ export function TutorialTele({ room }) {
 
 // Panel en la vista de sala para el admin que no está sentado
 export function PanelSala({ net, code, room }) {
-  if (room.state?.phase !== 'tutorial' || !organiza(net, room)) return null;
+  if (room.state?.phase !== 'tutorial' || !gestiona(net, room)) return null;
   const tut = room.state.tut || 0;
   return (
     <section class="card dn dn-tut-panel" data-panel="tutorial">

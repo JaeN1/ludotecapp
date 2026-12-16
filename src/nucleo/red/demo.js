@@ -1,6 +1,9 @@
 // Modo demo: imita la red de Firebase dentro del navegador (IndexedDB + BroadcastChannel).
-// Cada pestaña es un usuario distinto. Para entrar como admin: cualquier usuario y contraseña «demo».
+// Cada pestaña es un usuario distinto. Para entrar como owner: cualquier usuario y contraseña «demo».
+// Las cuentas creadas en «Usuarios» entran con su contraseña (se guardan en `cuentas`, que solo existe en la demo).
 // Sirve para probar todo sin conexión y para los tests automáticos.
+
+import { rolDe } from '../permisos.js';
 
 const DB_NAME = 'biblioteca-demo';
 const STORE = 'kv';
@@ -85,7 +88,10 @@ export async function createDemoNet() {
   });
 
   await refresh();
-  const memberName = getAt(tree, `members/${uid}`);
+  const owner = getAt(tree, `members/${uid}`);
+  const ficha = getAt(tree, `usuarios/${uid}`);
+  const fallo = (code) => Object.assign(new Error(code), { code });
+  const claveCuenta = (u) => encodeURIComponent(u.trim().toLowerCase());
 
   // Firebase rechaza cualquier valor `undefined` dentro de lo que se escribe: el modo demo también,
   // para que los fallos salgan en las pruebas y no solo en la web
@@ -98,8 +104,10 @@ export async function createDemoNet() {
   const api = {
     mode: 'demo',
     uid,
-    member: !!memberName,
-    memberName: typeof memberName === 'string' ? memberName : '',
+    cuenta: !!owner || !!ficha,
+    owner: !!owner,
+    rol: rolDe(owner, ficha),
+    nombreCuenta: owner || ficha?.nombre || '',
     stamp: () => Date.now(),
     get: async (path) => { await refresh(); return copy(getAt(tree, path)); },
     set: (path, value) => write((t) => ({ tree: setAt(t, path, copy(comprobar(value, path))) })),
@@ -137,13 +145,28 @@ export async function createDemoNet() {
       };
     },
     async login(userName, pass) {
-      if (pass !== 'demo') { const e = new Error('bad'); e.code = 'auth/invalid-credential'; throw e; }
-      // En demo, entrar como admin te da de alta como socio con un usuario nuevo
+      const cuenta = await api.get(`cuentas/${claveCuenta(userName)}`);
+      if (pass !== (cuenta ? cuenta.clave : 'demo')) throw fallo('auth/invalid-credential');
+      if (cuenta) { sessionStorage.setItem('demo-uid', cuenta.uid); location.reload(); return; }
+      // En demo, entrar con «demo» te da de alta como owner con un usuario nuevo
       const adminUid = 'admin-' + Math.random().toString(36).slice(2, 8);
       await api.set(`members/${adminUid}`, userName.trim() || 'Admin');
       sessionStorage.setItem('demo-uid', adminUid);
       location.reload();
     },
+    async crearCuenta(userName, pass, guardar) {
+      const ruta = `cuentas/${claveCuenta(userName)}`;
+      if (await api.get(ruta)) throw fallo('auth/email-already-in-use');
+      const nuevo = 'cuenta-' + Math.random().toString(36).slice(2, 10);
+      await guardar(nuevo);
+      await api.set(ruta, { uid: nuevo, clave: pass });
+    },
+    async cambiarClave(actual, nueva) {
+      const [k, c] = Object.entries((await api.get('cuentas')) || {}).find(([, x]) => x.uid === uid) || [];
+      if (!c || c.clave !== actual) throw fallo('auth/invalid-credential');
+      await api.set(`cuentas/${k}/clave`, nueva);
+    },
+    async recuperarClave() { /* en la demo no se envían correos */ },
     async logout() {
       sessionStorage.removeItem('demo-uid');
       location.reload();

@@ -18,8 +18,8 @@ with sync_playwright() as pw:
     admin = ctx.new_page(); admin.on('pageerror', lambda e: errors.append(f'admin: {e}'))
     admin.goto(BASE); admin.evaluate("localStorage.clear()"); admin.reload()
     admin.fill('input[name=name]', 'Org'); admin.click('button:has-text("Entrar")')
-    admin.click('text=Acceso admin'); admin.fill('input[name=user]', 'org'); admin.fill('input[name=pass]', 'demo')
-    admin.click('text=Entrar como admin'); expect(admin.locator('.badge-admin')).to_be_visible()
+    admin.click('text=Iniciar sesión'); admin.fill('input[name=user]', 'org'); admin.fill('input[name=pass]', 'demo')
+    admin.click('.dialog button[type=submit]'); expect(admin.locator('.badge-admin')).to_be_visible()
     admin.click('.game-open[data-juego="triangulacion"]'); admin.click('[data-open="triangulacion"]')
     code = admin.locator('.room .code').inner_text().strip()
 

@@ -5,6 +5,7 @@ import { MesaRedonda } from '../../nucleo/MesaRedonda.jsx';
 import { BotonConfirmar } from '../../nucleo/ui.jsx';
 import * as L from './logica.js';
 import * as A from './acciones.js';
+import { gestiona } from '../../nucleo/permisos.js';
 
 const { PALOS, PIRATAS, ESPECIALES, esPalo, paloDe, numDe, tipoDe, orderOf, bazaDe, ganadorDe, porQue, nameOf, nombreCarta } = L;
 
@@ -43,7 +44,7 @@ export default function SkullKing(props) {
       )}
       {s.phase === 'roundEnd' && <FinRonda net={net} code={code} s={s} room={room} />}
       {s.phase === 'gameEnd' && <FinPartida s={s} room={room} onVolverALaSala={onVolverALaSala} />}
-      {net.member && L.EN_RONDA.includes(s.phase) && (
+      {gestiona(net, room) && L.EN_RONDA.includes(s.phase) && (
         <div class="center">
           <BotonConfirmar class="link" label="Repartir de nuevo esta ronda"
             confirm="¿Repartir otra vez? (esta ronda empieza de cero)" onConfirm={() => A.repetirRonda(net, code, room)} />

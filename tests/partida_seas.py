@@ -27,8 +27,8 @@ with sync_playwright() as pw:
     br = pw.chromium.launch()
     ctx = br.new_context(viewport={'width': 390, 'height': 844})
     admin = person(ctx, 'Org')
-    admin.click('text=Acceso admin'); admin.fill('input[name=user]', 'org'); admin.fill('input[name=pass]', 'demo')
-    admin.click('text=Entrar como admin'); expect(admin.locator('.badge-admin')).to_be_visible()
+    admin.click('text=Iniciar sesión'); admin.fill('input[name=user]', 'org'); admin.fill('input[name=pass]', 'demo')
+    admin.click('.dialog button[type=submit]'); expect(admin.locator('.badge-admin')).to_be_visible()
     admin.click('.game-open[data-juego="seas-of-strife"]'); admin.click('[data-open="seas-of-strife"]')
     code = admin.locator('.room .code').inner_text().strip()
 
