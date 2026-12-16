@@ -5,6 +5,7 @@ import { BotonConfirmar } from '../../nucleo/ui.jsx';
 import * as L from './logica.js';
 import * as A from './acciones.js';
 import ARTE from './arte/index.js';
+import { gestiona } from '../../nucleo/permisos.js';
 
 const { orderOf, nameOf, vivos, vivo, muertosDe, investigadosDe, histDe, PODERES } = L;
 
@@ -23,7 +24,7 @@ export default function SecretHitler(props) {
   useDeberes(net, code, room, s);
   useMaestro(net, code, s);
   const juega = orderOf(s).includes(uid);
-  const admin = net.member;
+  const admin = gestiona(net, room);
   const nom = (u) => (u === uid ? 'tú' : nameOf(s, room.players, u));
   return (
     <main class="screen sh">

@@ -1,13 +1,15 @@
-// Red sobre Firebase: Auth (anónima para todos, usuario y contraseña para admins) + Realtime Database.
-import { initializeApp } from 'firebase/app';
+// Red sobre Firebase: Auth (anónima para invitados, usuario y contraseña para quien tiene cuenta) + Realtime Database.
+import { initializeApp, deleteApp } from 'firebase/app';
 import {
   getAuth, initializeAuth, browserSessionPersistence, signInAnonymously, signInWithEmailAndPassword,
-  signOut, onAuthStateChanged, connectAuthEmulator,
+  signOut, onAuthStateChanged, connectAuthEmulator, inMemoryPersistence, createUserWithEmailAndPassword, deleteUser,
+  EmailAuthProvider, reauthenticateWithCredential, updatePassword, sendPasswordResetEmail,
 } from 'firebase/auth';
 import {
   getDatabase, ref, get, set, update, remove, onValue, runTransaction,
   onDisconnect, serverTimestamp, connectDatabaseEmulator,
 } from 'firebase/database';
+import { rolDe } from '../permisos.js';
 
 export const USER_DOMAIN = 'biblioteca.local';
 export const toEmail = (u) => (u.includes('@') ? u.trim() : `${u.trim().toLowerCase()}@${USER_DOMAIN}`);
@@ -30,16 +32,16 @@ export async function createFirebaseNet(config, { emulatorHost } = {}) {
   });
 
   const r = (path) => ref(db, path);
-  let memberName = null;
-  if (!user.isAnonymous) {
-    try { memberName = (await get(r(`members/${user.uid}`))).val(); } catch { memberName = null; }
-  }
+  const leer = async (path) => { try { return (await get(r(path))).val(); } catch { return null; } };
+  const [owner, ficha] = user.isAnonymous ? [null, null] : await Promise.all([leer(`members/${user.uid}`), leer(`usuarios/${user.uid}`)]);
 
   return {
     mode: emulatorHost ? 'emulator' : 'firebase',
     uid: user.uid,
-    member: !!memberName,
-    memberName: typeof memberName === 'string' ? memberName : '',
+    cuenta: !user.isAnonymous, // ha iniciado sesión (aunque esté desactivada)
+    owner: !!owner,
+    rol: rolDe(owner, ficha), // app.jsx lo mantiene al día si cambia
+    nombreCuenta: (typeof owner === 'string' && owner) || ficha?.nombre || '',
     stamp: () => serverTimestamp(),
     get: async (path) => (await get(r(path))).val(),
     set: (path, value) => set(r(path), value),
@@ -79,6 +81,25 @@ export async function createFirebaseNet(config, { emulatorHost } = {}) {
       await signInWithEmailAndPassword(auth, toEmail(userName), pass);
       location.reload();
     },
+    // Crea una cuenta sin tocar la sesión de quien la crea: se hace en una segunda app de Firebase, solo en memoria.
+    // `guardar(uid)` escribe la ficha; si falla, se borra la cuenta para no dejarla a medias.
+    async crearCuenta(userName, pass, guardar) {
+      const app2 = initializeApp(config, `alta-${Date.now()}`);
+      try {
+        const auth2 = initializeAuth(app2, { persistence: inMemoryPersistence });
+        if (emulatorHost) connectAuthEmulator(auth2, `http://${emulatorHost}:9099`, { disableWarnings: true });
+        const { user: nuevo } = await createUserWithEmailAndPassword(auth2, toEmail(userName), pass);
+        try { await guardar(nuevo.uid); } catch (e) {
+          await deleteUser(nuevo).catch((x) => console.warn('[usuarios] cuenta a medias', x));
+          throw e;
+        }
+      } finally { await deleteApp(app2).catch(() => {}); }
+    },
+    async cambiarClave(actual, nueva) {
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, actual));
+      await updatePassword(user, nueva);
+    },
+    recuperarClave: (email) => { auth.languageCode = 'es'; return sendPasswordResetEmail(auth, email.trim()); },
     async logout() {
       await signOut(auth);
       location.reload();

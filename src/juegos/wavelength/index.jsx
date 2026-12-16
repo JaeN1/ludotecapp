@@ -5,6 +5,7 @@ import { BotonConfirmar } from '../../nucleo/ui.jsx';
 import { EN_TURNO, MAX_PISTA, other, psiquicoSolo, parElegido, cartaDe, turnKey } from './logica.js';
 import * as A from './acciones.js';
 import { Dial, useEnvioDial } from './Dial.jsx';
+import { gestiona } from '../../nucleo/permisos.js';
 
 const EQUIPO = { A: 'Equipo A', B: 'Equipo B' };
 const nombre = (room, uid) => room.players?.[uid]?.name || '¿?';
@@ -14,7 +15,7 @@ export default function Wavelength(props) {
   const s = room.state || {};
   useDeberes(net, code, s, secret);
   const yo = room.players?.[uid];
-  const p = { ...props, s, team: yo?.team, admin: net.member };
+  const p = { ...props, s, team: yo?.team, admin: gestiona(net, room) };
   return (
     <main class="screen wl">
       <Cabecera room={room} s={s} team={yo?.team} />

@@ -5,6 +5,7 @@ import { EN_RONDA, orderOf, roundKey, nameOf, lap } from './logica.js';
 import { autoDeal, myCard, resolveVotes, revealTitle, rolesOf, settleAccomplice } from './acciones.js';
 import { Categoria, Cuadro, Jugador, Marcador, Resultado, Turnos, Votos } from './componentes.jsx';
 import { Adivina, Dibujo, Espectador, Espera, FinPartida, FinRonda, Galeria, Recuento, Titulo, Votacion } from './pantallas.jsx';
+import { gestiona } from '../../nucleo/permisos.js';
 
 export default function ArtistaFalso(props) {
   const { net, code, room, uid, secret } = props;
@@ -12,7 +13,7 @@ export default function ArtistaFalso(props) {
   useDeberes(net, code, s, myCard(secret, s));
   const juega = orderOf(s).includes(uid) || s.qm === uid;
   if (EN_RONDA.includes(s.phase) && !juega) return <Espectador {...props} />;
-  const p = { ...props, admin: net.member };
+  const p = { ...props, admin: gestiona(net, room) };
   switch (s.phase) {
     case 'title': return <Titulo {...p} />;
     case 'deal': return <Espera room={room} uid={uid} texto="Repartiendo las cartas…" />;

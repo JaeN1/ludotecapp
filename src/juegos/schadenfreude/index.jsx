@@ -6,6 +6,7 @@ import { BotonConfirmar } from '../../nucleo/ui.jsx';
 import * as L from './logica.js';
 import * as A from './acciones.js';
 import '@fontsource/fraunces/latin-800.css';
+import { gestiona } from '../../nucleo/permisos.js';
 
 const { PALOS, LIMITE, esBufon, paloDe, valorDe, nombreCarta, orderOf, bazaDe, ganadorDe, porQue, nameOf, pilaDe, sumaPila, proyeccion } = L;
 
@@ -15,7 +16,7 @@ export default function Schadenfreude(props) {
   useDeberes(net, code, s);
   const juega = orderOf(s).includes(uid);
   const mano = A.miMano(secret, s);
-  const admin = net.member;
+  const admin = gestiona(net, room);
   return (
     <main class="screen sf">
       <Cabecera s={s} />
