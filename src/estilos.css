@@ -8,6 +8,8 @@
   --accent: #ffd166;
   --team-a: #ff7a5c;
   --team-b: #3cc9b8;
+  --team-c: #b79bff;
+  --team-d: #7db8ff;
   --good: #3ecf7a;
   --bad: #ff5c74;
   --board: #fbfaf6;
@@ -84,6 +86,8 @@ b { color: #fff; }
 .team-tag { display: inline-block; font-size: .78rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; vertical-align: middle; color: #1d1b2e; }
 .team-A { background: var(--team-a); }
 .team-B { background: var(--team-b); }
+.team-C { background: var(--team-c); }
+.team-D { background: var(--team-d); }
 .team-bg-A { background: color-mix(in srgb, var(--team-a) 22%, var(--card)); border-color: var(--team-a); }
 .team-bg-B { background: color-mix(in srgb, var(--team-b) 22%, var(--card)); border-color: var(--team-b); }
 
@@ -330,7 +334,7 @@ h2 small, h4 small { color: var(--muted); font-weight: 500; }
 .seat-col .link { padding: 2px 4px; font-size: .8rem; }
 .seat-col .off { opacity: .5; }
 .tag { font-size: .72rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; color: var(--ink); }
-.tag-A { background: var(--team-a); } .tag-B { background: var(--team-b); }
+.tag-A { background: var(--team-a); } .tag-B { background: var(--team-b); } .tag-C { background: var(--team-c); } .tag-D { background: var(--team-d); }
 .room-opts { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .9rem; color: var(--muted); margin: 6px 0 12px; }
 .room-opts label { display: flex; align-items: center; gap: 6px; }
 .room-opts input { width: 20px; height: 20px; accent-color: var(--accent); }
