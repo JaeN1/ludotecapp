@@ -11,8 +11,9 @@ import schadenfreude from './schadenfreude/ficha.js';
 import dune from './dune/ficha.js';
 import smart10 from './smart10/ficha.js';
 import unanimo from './unanimo/ficha.js';
+import perudo from './perudo/ficha.js';
 
-export const FICHAS = [triangulacion, artistaFalso, wavelength, seasOfStrife, theMind, secretHitler, skullKing, preyAnotherDay, schadenfreude, dune, smart10, unanimo];
+export const FICHAS = [triangulacion, artistaFalso, wavelength, seasOfStrife, theMind, secretHitler, skullKing, preyAnotherDay, schadenfreude, dune, smart10, unanimo, perudo];
 
 // Las pantallas de cada juego se cargan solo al entrar en una partida suya
 const CARGADORES = {
@@ -28,6 +29,7 @@ const CARGADORES = {
   dune: () => import('./dune/index.jsx'),
   smart10: () => import('./smart10/index.jsx'),
   unanimo: () => import('./unanimo/index.jsx'),
+  perudo: () => import('./perudo/index.jsx'),
 };
 
 // Portadas para el carrusel: basta con dejar `portada.jpg` (o .png / .webp) en la carpeta del juego
