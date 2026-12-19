@@ -1,0 +1,114 @@
+/* ================= Unánimo ================= */
+.un { --un: #e0559a; }
+.un-tema { text-align: center; }
+.un-tema h1 { font-family: var(--marker); font-weight: 400; font-size: 2.3rem; margin: 0; line-height: 1.1; }
+.un h2 { margin-bottom: 10px; }
+.un em { font-style: normal; color: var(--muted); font-size: .85em; font-weight: 400; }
+
+.un-form { display: grid; gap: 8px; }
+.un-form-cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; position: sticky; top: 54px; z-index: 2; background: var(--card); padding: 4px 0; }
+.un-reloj { font-family: var(--marker); font-size: 1.7rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.un-reloj.poco { color: var(--bad); }
+.un-hueco { display: grid; grid-template-columns: 22px 1fr; align-items: center; gap: 4px 8px; }
+.un-hueco > span { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.un-hueco input { padding: 9px 12px; }
+.un-hueco em { grid-column: 2; color: var(--accent); }
+.un-enviado { display: grid; gap: 10px; justify-items: center; text-align: center; }
+.un-enviado h2 { margin: 0; }
+.un-fichas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; }
+.un-fichas span { background: var(--bg-2); border-radius: 8px; padding: 4px 10px; }
+.un-van { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.un-van li { background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 5px 10px; }
+.un-van li b { color: var(--accent); margin-left: 4px; }
+.un-van li.ok { border-color: var(--good); }
+.un-van li.ok b { color: var(--good); }
+.un-van li.off { opacity: .5; }
+
+.un-actual { text-align: center; }
+.un-actual p { margin: 0; }
+.un-actual.con { border-color: var(--accent); }
+.un-turno { font-size: 1.15rem; }
+.un-palabra { font-family: var(--marker); font-size: 2.3rem; line-height: 1.15; color: var(--accent); overflow-wrap: anywhere; }
+.un-ultima { color: var(--muted); margin-top: 8px !important; }
+.un-yotb { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 34px; }
+.un-yotb li { background: color-mix(in srgb, var(--good) 22%, var(--bg-2)); border-radius: 8px; padding: 4px 10px; }
+.un-yotb li.nadie { background: none; color: var(--muted); }
+.un-yotb .link { padding: 0 4px 0 8px; text-decoration: none; }
+.un-cerrar { display: grid; gap: 8px; }
+.un-yo small { display: block; font-weight: 500; }
+.un-marcada { margin: 0; }
+
+.un-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.un-p { display: inline-block; border-radius: 10px; padding: 3px 10px; overflow-wrap: anywhere; }
+.un-lista .un-p { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; min-height: 46px; padding: 8px 12px; font: inherit; font-weight: 600; text-align: left; background: var(--bg-2); color: var(--text); border: 1px solid var(--line); }
+.un-lista button.un-p { cursor: pointer; }
+.un-lista .un-p.libre { border-color: var(--accent); }
+.un-lista .un-p.actual { background: var(--accent); color: var(--ink); }
+.un-lista .un-p.tarde { border: 1px dashed var(--good); flex-direction: column; align-items: flex-start; gap: 0; }
+.un-lista .un-p.tarde small { color: var(--good); }
+.un-p.acierto, .un-lista .un-p.acierto { background: var(--c); color: var(--ink); border-color: transparent; }
+.un-p.sola, .un-lista .un-p.sola { text-decoration: line-through; color: var(--muted); background: transparent; }
+.un-lider { font-size: 1.15rem; font-weight: 700; margin: 0 0 4px; }
+.un-gestion { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 14px; }
+
+/* Tarjetas de los jugadores */
+.un-tarjetas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.un-tarjeta { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.un-tarjeta.toca { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.un-tarjeta.gana { border-color: var(--good); box-shadow: 0 0 0 1px var(--good); }
+.un-tarjeta.off header { opacity: .5; }
+.un-tarjeta header { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.un-tarjeta header b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.un-total { font-weight: 800; font-size: 1.25em; color: var(--accent); }
+.un-tarjeta ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; grid-auto-rows: 1fr; flex: 1; }
+.un-tarjeta li { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 25px; padding: 0 7px; border-radius: 6px; font-size: .88rem; background: var(--bg-2); min-width: 0; }
+.un-tarjeta li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.un-tarjeta li small { font-weight: 800; }
+.un-tarjeta li i { font-style: normal; color: var(--line); margin: 0 auto; }
+.un-tarjeta li.vacia { background: transparent; }
+.un-tarjeta li.acierto { background: var(--c); color: var(--ink); font-weight: 700; }
+.un-tarjeta li.actual { background: #fff; color: var(--ink); font-weight: 700; }
+.un-tarjeta li.sola { color: var(--muted); background: transparent; }
+.un-tarjeta li.sola span { text-decoration: line-through; }
+.un-tarjeta footer { font-size: .85rem; color: var(--muted); }
+.un-tarjeta footer b { color: var(--good); }
+
+/* En el móvil, sin huecos vacíos */
+.un-tarjetas:not(.tele) { align-items: start; }
+.un-tarjetas:not(.tele) li.vacia { display: none; }
+
+/* Tele: 1920 × 1080 fijos */
+.un-tele { padding: 40px 48px; display: flex; flex-direction: column; gap: 28px; font-size: 28px; }
+.un-tele .label { font-size: 22px; }
+.un-tele-cab { display: grid; grid-template-columns: 420px 1fr 260px; align-items: center; gap: 32px; height: 250px; flex: none; }
+.un-tele .un-tema { text-align: left; }
+.un-tele .un-tema h1 { font-size: 72px; }
+.un-tele-centro { text-align: center; min-width: 0; }
+.un-tele-centro p { margin: 0; }
+.un-tele-sala { text-align: right; }
+.un-tele-sala b { font: 700 40px ui-monospace, Menlo, monospace; letter-spacing: .08em; }
+.un-tele .un-reloj { font-size: 150px; line-height: 1; }
+.un-tele .un-actual { background: none; border: 0; padding: 0; }
+.un-tele .un-turno { font-size: 40px; }
+.un-tele .un-palabra { font-size: 88px; line-height: 1.05; white-space: nowrap; }
+.un-tele .un-yotb { gap: 8px 12px; font-size: 26px; min-height: 44px; }
+.un-tele .un-ultima { font-size: 32px; }
+.un-tele .un-lider { font-size: 46px; }
+.un-tele .hint { font-size: 28px; }
+.un-tele .un-gana { font-family: var(--marker); font-weight: 400; font-size: 96px; margin: 0; }
+.un-tele .un-van { flex: 1; align-content: center; gap: 24px; }
+.un-tele .un-van li { font-size: 44px; padding: 16px 32px; border-radius: 20px; }
+.un-tarjetas.tele { flex: 1; min-height: 0; grid-template-columns: repeat(var(--col), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 18px; }
+.un-tarjetas.tele .un-tarjeta { padding: 14px; border-width: 2px; min-height: 0; }
+.un-tarjetas.tele header { font-size: 34px; line-height: 1.15; }
+.un-tarjetas.tele li { font-size: 30px; padding: 0 14px; min-height: 0; border-radius: 8px; }
+.un-tarjetas.tele footer { font-size: 26px; }
+.un-tarjetas.tele.dos { gap: 14px; }
+.un-tarjetas.tele.dos .un-tarjeta { padding: 8px 12px; gap: 3px; }
+.un-tarjetas.tele.dos header { font-size: 26px; }
+.un-tarjetas.tele.dos li { font-size: 22px; line-height: 1.1; }
+.un-tarjetas.tele.dos footer { font-size: 20px; line-height: 1.1; }
+/* Se suman muchos: solo los nombres (la palabra de cada uno ya se ve en su tarjeta) */
+.un-tele .muchos .un-palabra { font-size: 72px; }
+.un-tele .muchos .un-yotb { font-size: 24px; gap: 6px 10px; }
+.un-tele .muchos .un-con { display: none; }
