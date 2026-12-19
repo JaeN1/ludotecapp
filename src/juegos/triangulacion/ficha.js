@@ -24,6 +24,8 @@ export default {
     'Luego se juega el mensaje del otro Insider. Gana el primer equipo que llega a los puntos acordados (4 por defecto).',
     'Las respuestas no tienen que ser exactas: decide el Insider.',
     'Modo «A viva voz» (opcional): nadie escribe la respuesta; se dice en voz alta y el Insider pulsa Correcta o Incorrecta.',
+    'Para ir más rápido, cualquiera puede pulsar «Pedir tarjeta» (abajo en su móvil) antes de que le toque ser Insider: ve su carta en secreto, elige el mensaje y va pensando las 3 pistas. Cuando le toque, empieza con esa carta y lo que haya escrito.',
+    'Quien llegue tarde puede unirse en cualquier momento escaneando el QR de la tele o con el código de la sala, y sentarse en un equipo.',
     'Basta un móvil por equipo: el resto juega en persona. Pasad el móvil al Insider de cada ronda; cuando le toque responder a su propio equipo, lo hará en voz alta y el Insider marcará si han acertado.',
   ],
 

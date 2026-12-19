@@ -241,3 +241,16 @@ export function continueAfterTurn(s, players) {
   };
 }
 
+
+// Próxima ronda en la que le tocaría ser Insider a `uid` (si el equipo no cambia), o null
+export function proximaRondaInsider(s, players, uid) {
+  const p = players?.[uid];
+  if (!p || !TEAMS.includes(p.team)) return null;
+  const list = teamPlayers(players, p.team);
+  const i = list.findIndex((x) => x.uid === uid);
+  if (i < 0) return null;
+  const r = s?.round || 1;
+  // La ronda en curso ya tiene sus Insiders: se mira a partir de la siguiente
+  for (let R = r + 1; R <= r + list.length; R++) if ((R - 1) % list.length === i) return R;
+  return null;
+}
