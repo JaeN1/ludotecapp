@@ -70,6 +70,8 @@ src/
                            marcadores, especia y vetos; asientos por móvil (bando o mesa); el Objetivo secreto va en el secreto de cada móvil Atreides
       ficha.js, datos.js, textos.js (chuleta y FAQ), logica.js (reglas puras), acciones.js, index.jsx (móviles y tele),
       tutorial.js (guion del reglamento), figuras.jsx (dibujos propios), Tutorial.jsx (tutorial y PanelSala)
+    unanimo/               coincidir en las palabras (de Theo y Ora Coster); las de cada uno viven en su secreto hasta que las dice
+      ficha.js, temas.js (lista propia), texto.js (sugerir coincidencias), logica.js (reglas puras), acciones.js, index.jsx (móviles y tele)
 database.rules.json        reglas de seguridad (protegen todo)
 tests/                     reglas (npm run test:rules) y recorrido completo en modo demo
 ```
@@ -175,6 +177,7 @@ python tests/partida_mind.py http://localhost:4175/         # The Mind: niveles,
 python tests/partida_skull.py http://localhost:4175/        # Skull King: partida entera a 4 con tele y todas las avanzadas (SK_SEED=n para variar)
 python tests/partida_prey.py http://localhost:4175/        # Prey Another Day: partida entera a 4 con tele (PAD_SEED=n para variar)
 python tests/partida_schaden.py http://localhost:4175/     # Schadenfreude: ronda a 4 con tele, siguiente ronda y fin de partida
+python tests/partida_unanimo.py http://localhost:4175/     # Unánimo: partida a 4 con tele (sinónimos, despistes, desempate) y una carta a 12
 python tests/partida_dune.py http://localhost:4175/        # Dune: 2 contra 2 con tele, una ronda, un móvil sin batería y otro nuevo, victoria al tomar Arrakeen
 python tests/partida_dune_mesa.py http://localhost:4175/   # Dune: 4 personas con un solo móvil para todos
 python tests/partida_dune_tutorial.py http://localhost:4175/ # Dune: tutorial lanzado por el admin; cada paso cabe en una tele de 960×540 (TUT_CAPTURAS=1 guarda la tele y el móvil de cada paso)

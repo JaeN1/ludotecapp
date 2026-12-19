@@ -9,8 +9,9 @@ import skullKing from './skull-king/ficha.js';
 import preyAnotherDay from './prey-another-day/ficha.js';
 import schadenfreude from './schadenfreude/ficha.js';
 import dune from './dune/ficha.js';
+import unanimo from './unanimo/ficha.js';
 
-export const FICHAS = [triangulacion, artistaFalso, wavelength, seasOfStrife, theMind, secretHitler, skullKing, preyAnotherDay, schadenfreude, dune];
+export const FICHAS = [triangulacion, artistaFalso, wavelength, seasOfStrife, theMind, secretHitler, skullKing, preyAnotherDay, schadenfreude, dune, unanimo];
 
 // Las pantallas de cada juego se cargan solo al entrar en una partida suya
 const CARGADORES = {
@@ -24,6 +25,7 @@ const CARGADORES = {
   'prey-another-day': () => import('./prey-another-day/index.jsx'),
   schadenfreude: () => import('./schadenfreude/index.jsx'),
   dune: () => import('./dune/index.jsx'),
+  unanimo: () => import('./unanimo/index.jsx'),
 };
 
 // Portadas para el carrusel: basta con dejar `portada.jpg` (o .png / .webp) en la carpeta del juego
