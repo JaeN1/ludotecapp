@@ -2,7 +2,7 @@
 // verla en secreto e ir pensando el mensaje y las 3 pistas. Cuando le toque, la ronda empieza con esa carta
 // y lo que hubiera escrito (lo puede cambiar antes de enviar). Así la partida va más rápida.
 import { useEffect, useState } from 'preact/hooks';
-import { LETTERS, proximaRondaInsider } from '../logica.js';
+import { LETTERS, proximaRondaInsider, teamPlayers } from '../logica.js';
 import { WORDS } from '../palabras.js';
 import { clueWarning } from '../texto.js';
 import { elegirProxima, guardarProxima, pedirProxima, proximaInfo } from '../acciones.js';
@@ -21,7 +21,10 @@ export function ProximaCarta({ net, code, room, uid, secret }) {
   useEffect(() => { setAbierta(false); }, [s.phase, s.turnIdx]);
 
   if (!team || secret === undefined) return null;
-  const cuando = ronda ? `Te toca ser Insider en la ronda ${ronda}` : 'Para cuando te toque ser Insider';
+  const compartido = teamPlayers(room.players, team).length === 1;
+  const cuando = compartido
+    ? `Para el próximo Insider de tu equipo (ronda ${ronda}): que la prepare él o ella`
+    : ronda ? `Te toca ser Insider en la ronda ${ronda}` : 'Para cuando te toque ser Insider';
 
   if (!abierta) {
     return (

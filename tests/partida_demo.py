@@ -4,7 +4,7 @@ Uso:  npm run build && npx vite preview --port 4175   (en otra terminal)
       pip install playwright && playwright install chromium
       python tests/partida_demo.py http://localhost:4175/
 """
-import sys, re, os
+import re, sys, re, os
 from playwright.sync_api import sync_playwright, expect
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:4175/') + '?demo'
@@ -27,6 +27,9 @@ def person(ctx, name):
     return p
 
 def write_clues(p, clues):
+    # Si el equipo tiene un solo móvil, primero sale la pantalla de paso
+    p.locator('main .message-options, [data-act=soy-insider]').first.wait_for()
+    if p.locator('[data-act=soy-insider]').count(): p.click('[data-act=soy-insider]')
     p.locator('.message-options .option').first.click()
     expect(p.locator('.option.selected')).to_have_count(1)
     msg = p.locator('.option.selected span').first.inner_text()
@@ -83,8 +86,8 @@ with sync_playwright() as pw:
     # Todos los sentados pasan al juego
     for p in (ana, beto, carla, dani):
         expect(p).to_have_url(re.compile(f'#/sala/{code}$'))
-    expect(ana.get_by_text('Eres el Insider')).to_be_visible()
-    expect(beto.get_by_text('Eres el Insider')).to_be_visible()
+    expect(ana.get_by_text(re.compile('Eres el Insider|Soy el Insider'))).to_be_visible()
+    expect(beto.get_by_text(re.compile('Eres el Insider|Soy el Insider'))).to_be_visible()
     expect(admin.locator('.room .phase')).to_contain_text('Ronda 1')
     expect(admin.locator('.online-list')).to_contain_text(f'jugando en {code}')
     shot(ana, '04-insider')
@@ -102,7 +105,7 @@ with sync_playwright() as pw:
     admin.locator('.room .seat-A li', has_text='Ana').locator('button', has_text='Expulsar').click()
     admin.locator('.room .seat-A li', has_text='Ana').locator('button', has_text='¿Expulsar').click()
     expect(ana.get_by_text('Te han expulsado')).to_be_visible()
-    expect(carla.get_by_text('Eres el Insider')).to_be_visible()
+    expect(carla.get_by_text(re.compile('Eres el Insider|Soy el Insider'))).to_be_visible()
     expect(carla.locator('.game-score')).to_contain_text('A 1')
     # Ana no puede volver a sentarse
     ana.goto(BASE + f'#/sala/{code}'); expect(ana.get_by_text('Te han expulsado')).to_be_visible()

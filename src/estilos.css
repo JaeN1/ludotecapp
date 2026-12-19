@@ -1142,3 +1142,6 @@ button.tm-carta.jugar:disabled { filter: brightness(.7); animation: none; }
 .prox-carta > button.btn { width: 100%; }
 .prox-carta .prox-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .board-who b { color: var(--accent); }
+.paso-movil .card { display: grid; gap: 14px; justify-items: center; padding-block: 28px; }
+.paso-movil .card p { margin: 0; }
+.paso-icono { font-size: 3rem; line-height: 1; }

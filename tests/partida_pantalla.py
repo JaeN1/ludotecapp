@@ -21,6 +21,9 @@ def person(ctx, name, url=BASE, vp=None):
     return p
 
 def write(p, clues):
+    # Si el equipo tiene un solo móvil, primero sale la pantalla de paso
+    p.locator('main .message-options, [data-act=soy-insider]').first.wait_for()
+    if p.locator('[data-act=soy-insider]').count(): p.click('[data-act=soy-insider]')
     p.locator('.message-options .option').first.click()
     for i, c in enumerate(clues): p.locator('.clue-input input').nth(i).fill(c)
     p.get_by_role('button', name='Enviar pistas').click(); p.get_by_role('button', name='Sí, enviar').click()
