@@ -4,7 +4,7 @@ Equipo A con un móvil y equipo B con dos.
 Uso:  npm run build && npx vite preview --port 4175
       python tests/partida_viva_voz.py http://localhost:4175/
 """
-import sys
+import re, sys
 from playwright.sync_api import sync_playwright, expect
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:4175/') + '?demo'
@@ -19,6 +19,9 @@ def person(ctx, name):
     return p
 
 def write(p, clues):
+    # Si el equipo tiene un solo móvil, primero sale la pantalla de paso
+    p.locator('main .message-options, [data-act=soy-insider]').first.wait_for()
+    if p.locator('[data-act=soy-insider]').count(): p.click('[data-act=soy-insider]')
     p.locator('.message-options .option').first.click()
     for i, c in enumerate(clues): p.locator('.clue-input input').nth(i).fill(c)
     p.get_by_role('button', name='Enviar pistas').click(); p.get_by_role('button', name='Sí, enviar').click()
@@ -39,7 +42,7 @@ with sync_playwright() as pw:
     b = person(ctx, 'B1'); b.click('.room [data-sit=B]')
     b2 = person(ctx, 'B2'); b2.click('.room [data-sit=B]')
     admin.click('[data-act=launch]')
-    expect(a.get_by_text('Eres el Insider')).to_be_visible(); expect(b.get_by_text('Eres el Insider')).to_be_visible()
+    expect(a.get_by_text(re.compile('Eres el Insider|Soy el Insider'))).to_be_visible(); expect(b.get_by_text(re.compile('Eres el Insider|Soy el Insider'))).to_be_visible()
     write(b, ['Rojo', 'Cuento', 'Bosque']); write(a, ['Uno', 'Dos', 'Tres'])
     # Turno de B1: el equipo A (móvil A1) falla dos veces en voz alta
     reveal(a); aloud_prompt(a)

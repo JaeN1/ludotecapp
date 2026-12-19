@@ -18,9 +18,13 @@ def person(ctx, name):
     return p
 
 def write(p, clues):
-    p.locator('.message-options .option').first.click()
+    # Móvil compartido: pantalla de paso antes de enseñar la carta
+    expect(p.get_by_text('Pasa el móvil a quien vaya a ser el')).to_be_visible()
+    expect(p.locator('.message-options')).to_have_count(0)
+    p.click('[data-act=soy-insider]')
+    p.locator('main .message-options .option').first.click()
     msg = p.locator('.option.selected span').first.inner_text()
-    for i, c in enumerate(clues): p.locator('.clue-input input').nth(i).fill(c)
+    for i, c in enumerate(clues): p.locator('main .clue-input input').nth(i).fill(c)
     p.get_by_role('button', name='Enviar pistas').click(); p.get_by_role('button', name='Sí, enviar').click()
     expect(p.get_by_role('button', name='Sí, enviar')).to_have_count(0)
     return msg
@@ -43,8 +47,13 @@ with sync_playwright() as pw:
     b = person(ctx, 'MovilB'); b.click('.room [data-sit=B]')
     expect(admin.locator('[data-act=launch]')).to_be_enabled()
     admin.click('[data-act=launch]')
-    expect(a.get_by_text('Eres el Insider')).to_be_visible(); expect(b.get_by_text('Eres el Insider')).to_be_visible()
-    msg_b = write(b, ['Rojo', 'Cuento', 'Bosque']); msg_a = write(a, ['Uno', 'Dos', 'Tres'])
+    expect(a.locator('[data-act=soy-insider]')).to_be_visible(); expect(b.locator('[data-act=soy-insider]')).to_be_visible()
+    msg_b = write(b, ['Rojo', 'Cuento', 'Bosque'])
+    # Tras enviar, el mensaje queda oculto (el móvil pasa al equipo)
+    expect(b.locator('.secret-word')).to_have_count(0)
+    b.click('[data-act=ver-mensaje]'); expect(b.locator('.secret-word')).to_have_text(msg_b)
+    b.get_by_role('button', name='Ocultar').click()
+    msg_a = write(a, ['Uno', 'Dos', 'Tres'])
     # Turno del móvil B: el móvil A (rivales) falla dos veces
     reveal(a); guess(a, 'Nada'); b.get_by_role('button', name='✗ Incorrecta').click()
     reveal(a); guess(a, 'Nada 2'); b.get_by_role('button', name='✗ Incorrecta').click()
@@ -58,5 +67,19 @@ with sync_playwright() as pw:
     # Turno del móvil A: B intercepta
     reveal(b); guess(b, msg_a); a.get_by_role('button', name='✓ Correcta').click()
     expect(a.locator('.game-score')).to_contain_text('2 B')
+    # Mientras, el próximo Insider del A prepara la carta en el móvil A
+    expect(a.locator('.prox-carta')).to_contain_text('próximo Insider de tu equipo')
+    a.click('[data-act=prox-abrir]'); a.locator('.prox-carta .option').nth(1).click()
+    prox = a.locator('.prox-carta .option.selected span').first.inner_text()
+    a.locator('.prox-carta .clue-input input').first.fill('Preparada'); a.click('[data-act=prox-cerrar]')
+    a.get_by_role('button', name='Siguiente').first.click()
+    # Ronda 2: pantalla de paso otra vez y la carta preparada
+    expect(a.get_by_text('Ronda 2')).to_be_visible()
+    expect(a.get_by_text('Si alguien preparó la carta')).to_be_visible()
+    a.screenshot(path='/tmp/dm-paso.png')
+    a.click('[data-act=soy-insider]')
+    expect(a.locator('main .option.selected span').first).to_have_text(prox)
+    expect(a.locator('main .clue-input input').first).to_have_value('Preparada')
+    a.screenshot(path='/tmp/dm-ronda2.png')
     br.close()
 print('ERRORES:', errors or 'ninguno'); print('OK dos móviles')
