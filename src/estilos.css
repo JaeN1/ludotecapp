@@ -1118,3 +1118,27 @@ button.tm-carta.jugar:disabled { filter: brightness(.7); animation: none; }
 /* Sala cerrada en la tele: el botón ya tiene el foco y se ve bien desde el sofá */
 .fuera .btn:focus { outline: 3px solid #fff; outline-offset: 4px; }
 .fuera .actions { justify-content: center; max-width: 520px; }
+
+/* ---------- Franja de la tele: unirse + jugadores conectados ---------- */
+.pie-sala { margin-top: auto; display: flex; gap: clamp(12px, 2vw, 32px); align-items: stretch; flex-wrap: wrap;
+  border-top: 1px solid var(--line); padding-top: clamp(8px, 1.2vw, 18px); }
+.pie-unirse { display: flex; align-items: center; gap: 14px; }
+.pie-qr { width: clamp(84px, 9vw, 150px); height: auto; border-radius: 8px; }
+.pie-code { font-family: var(--marker); font-size: clamp(1.6rem, 3vw, 3rem); letter-spacing: .08em; line-height: 1; }
+.pie-grupo { flex: 1; min-width: 200px; display: grid; gap: 8px; align-content: start; }
+.pie-grupo .team-tag { justify-self: start; font-size: clamp(.9rem, 1.3vw, 1.3rem); }
+.pie-grupo ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: clamp(1rem, 1.6vw, 1.6rem); }
+.pie-grupo li { display: flex; align-items: center; gap: 8px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; }
+.pie-grupo .dot { width: .6em; height: .6em; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 8px #3ddc8488; flex: none; }
+.pie-grupo .offline { opacity: .55; }
+.pie-grupo .offline .dot { background: #8a8799; box-shadow: none; }
+.pie-grupo .marcado { border-color: var(--accent); background: #ffd16618; font-weight: 700; }
+.pie-marca { font-size: .8em; color: var(--accent); }
+.pie-grupo .empty { border-style: dashed; color: var(--muted); }
+
+/* ---------- Triangulación: preparar la próxima carta ---------- */
+.prox-carta { border-style: dashed; display: grid; gap: 12px; }
+.prox-carta h2 { margin: 6px 0 0; }
+.prox-carta > button.btn { width: 100%; }
+.prox-carta .prox-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.board-who b { color: var(--accent); }

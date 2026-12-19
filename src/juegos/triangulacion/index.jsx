@@ -7,11 +7,17 @@ import { fulfilReveal } from './acciones.js';
 import { WriteScreen } from './pantallas/Escribir.jsx';
 import { GuessScreen } from './pantallas/Adivinar.jsx';
 import { GameEnd, TurnEnd, TurnResult } from './pantallas/Resultados.jsx';
+import { ProximaCarta } from './pantallas/Proxima.jsx';
+import { PieSala } from '../../nucleo/PieSala.jsx';
 
 export default function Triangulacion(props) {
-  const { net, code, room, secret } = props;
+  const { net, code, room, secret, uid } = props;
   const s = room.state || {};
   useInsiderDuty(net, code, s, secret);
+  const team = room.players?.[uid]?.team;
+  // «Preparar mi próxima carta»: en cualquier momento, salvo mientras escribes tus pistas de esta ronda
+  const escribiendo = s.phase === 'write' && s.insiders?.[team] === uid && !s.submitted?.[team];
+  const prox = ['write', 'guess', 'turnEnd'].includes(s.phase) && team && !escribiendo;
   return (
     <>
       {s.score && <div class="game-score"><Score score={s.score} target={s.cfg?.target} /></div>}
@@ -19,6 +25,7 @@ export default function Triangulacion(props) {
       {s.phase === 'guess' && <GuessScreen {...props} />}
       {s.phase === 'turnEnd' && <TurnEnd {...props} />}
       {s.phase === 'gameEnd' && <GameEnd {...props} />}
+      {prox && <div class="screen prox-wrap"><ProximaCarta {...props} /></div>}
     </>
   );
 }
@@ -47,9 +54,13 @@ const STAGE = {
   last: (T) => `Última oportunidad para el ${TEAM_NAME[other(T)]}`,
 };
 
-export function Tablero({ room }) {
+export function Tablero({ room, ficha, code }) {
   const s = room.state || {};
   const name = (uid) => room.players?.[uid]?.name || 'Insider';
+  // En la franja de abajo: quién escribe y de quién es el mensaje que se está adivinando
+  const marcas = {};
+  if (s.phase === 'write') for (const t of TEAMS) if (s.insiders?.[t]) marcas[s.insiders[t]] = s.submitted?.[t] ? '✏️ listo' : '✏️ escribiendo';
+  if (s.phase === 'guess' && s.turnInsider) marcas[s.turnInsider] = '🎯 adivinamos su mensaje';
   return (
     <div class="board">
       <div class="board-top">
@@ -77,7 +88,7 @@ export function Tablero({ room }) {
         const shown = revealedOf(s);
         return (
           <>
-            <p class="board-who">Mensaje de <b>{name(s.turnInsider)}</b> <TeamTag team={T} />
+            <p class="board-who">Adivinamos el mensaje de <b>{name(s.turnInsider)}</b> <TeamTag team={T} />
               {s.cfg?.casual && s.categories?.[T] ? <span class="category">Categoría: {s.categories[T]}</span> : null}</p>
             <div class="clues board-clues">
               {LETTERS.map((l) => <ClueCard key={l} letter={l} text={texts[l]} mode={shown.includes(l) ? 'revealed' : 'hidden'} />)}
@@ -101,6 +112,7 @@ export function Tablero({ room }) {
           <TurnResult room={room} />
         </div>
       )}
+      {s.phase !== 'gameEnd' && <PieSala room={room} ficha={ficha} code={code} marcas={marcas} />}
     </div>
   );
 }

@@ -16,7 +16,42 @@ const secretPath = (net, code) => `secrets/${code}/${net.uid}`;
 export async function ensureCard(net, code, state, team, secret) {
   const key = L.secretKey(state);
   if (secret?.key === key) return;
+  // Si había preparado una carta («Preparar mi próxima carta»), la usa con lo que ya tuviera pensado
+  const prox = secret?.prox;
+  if (prox?.cards && prox.team === team) {
+    const used = state.used || {};
+    const cards = prox.cards.split(',').filter(Boolean).map(Number);
+    // Si alguna palabra ha salido mientras tanto, se cambia por otra de la misma categoría
+    const fresh = drawCard(team, used);
+    const final = cards.map((i) => (used['w' + i] ? fresh.find((j) => WORDS[j].c === WORDS[i].c) : i));
+    const keep = prox.choice != null && final.includes(prox.choice);
+    await net.set(secretPath(net, code), {
+      key, cards: final.join(','), choice: keep ? prox.choice : null, clues: keep ? prox.clues || null : null,
+    });
+    return;
+  }
   await net.set(secretPath(net, code), { key, cards: drawCard(team, state.used).join(',') });
+}
+
+// ---------- «Preparar mi próxima carta» (cualquier jugador, antes de que le toque) ----------
+// Se guarda en secrets/{code}/{uid}/prox, que solo lee su dueño.
+const proxPath = (net, code) => `${secretPath(net, code)}/prox`;
+
+export const pedirProxima = (net, code, state, team) =>
+  net.set(proxPath(net, code), { team, cards: drawCard(team, state.used).join(','), choice: null, clues: null });
+export const elegirProxima = (net, code, idx) => net.set(`${proxPath(net, code)}/choice`, idx);
+export const guardarProxima = (net, code, clues) => net.set(`${proxPath(net, code)}/clues`, clues);
+
+export function proximaInfo(secret, team) {
+  const p = secret?.prox;
+  if (!p?.cards || p.team !== team) return null;
+  const choice = p.choice ?? null;
+  return {
+    cards: p.cards.split(',').filter(Boolean).map(Number),
+    choice,
+    message: choice !== null ? WORDS[choice]?.w : null,
+    clues: p.clues || {},
+  };
 }
 
 export const chooseMessage = (net, code, idx) => net.set(`${secretPath(net, code)}/choice`, idx);
