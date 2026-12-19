@@ -9,9 +9,10 @@ import skullKing from './skull-king/ficha.js';
 import preyAnotherDay from './prey-another-day/ficha.js';
 import schadenfreude from './schadenfreude/ficha.js';
 import dune from './dune/ficha.js';
+import smart10 from './smart10/ficha.js';
 import unanimo from './unanimo/ficha.js';
 
-export const FICHAS = [triangulacion, artistaFalso, wavelength, seasOfStrife, theMind, secretHitler, skullKing, preyAnotherDay, schadenfreude, dune, unanimo];
+export const FICHAS = [triangulacion, artistaFalso, wavelength, seasOfStrife, theMind, secretHitler, skullKing, preyAnotherDay, schadenfreude, dune, smart10, unanimo];
 
 // Las pantallas de cada juego se cargan solo al entrar en una partida suya
 const CARGADORES = {
@@ -25,6 +26,7 @@ const CARGADORES = {
   'prey-another-day': () => import('./prey-another-day/index.jsx'),
   schadenfreude: () => import('./schadenfreude/index.jsx'),
   dune: () => import('./dune/index.jsx'),
+  smart10: () => import('./smart10/index.jsx'),
   unanimo: () => import('./unanimo/index.jsx'),
 };
 
