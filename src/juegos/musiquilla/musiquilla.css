@@ -48,6 +48,14 @@
 .mq-ganador { text-align: center; border-color: var(--b); } .mq-ganador h1 { color: var(--b); }
 .mq details summary { cursor: pointer; min-height: 32px; font-weight: 600; } .mq details .mq-linea { margin-top: 10px; }
 
+/* Aparato de la música: móvil o tableta, también en media pantalla junto a Spotify */
+.mq-repro { min-height: calc(100dvh - 130px); display: grid; align-content: center; justify-items: center; gap: 14px; padding: 16px 20px 80px; text-align: center; }
+.mq-repro h1, .mq-repro p { margin: 0; } .mq-repro p { max-width: 34ch; font-size: 1.1rem; }
+.mq-repro h1 { font: 800 clamp(2.4rem, 9vw, 4rem)/1.05 Fraunces, Georgia, serif; font-variant-numeric: lining-nums; }
+.mq-repro .btn-big { width: min(420px, 100%); text-align: center; text-decoration: none; font-size: 1.3rem; padding-block: 20px; }
+.mq-repro .link { min-height: 44px; }
+.fs-btn.flotante.mq-ser-musica { right: auto; left: 16px; }
+
 /* Tele: medidas en px del lienzo de 1920×1080 */
 .mq-tele { display: grid; grid-template-rows: 176px 388px 1fr; gap: 20px; padding: 28px 40px 92px; }
 .mq-tele h1, .mq-tele p { margin: 0; }
@@ -56,9 +64,9 @@
 .mq-tele header { display: grid; grid-template-columns: 160px minmax(0, 1fr) auto auto; gap: 36px; align-items: center; }
 .mq-disco { width: 160px; height: 160px; border-radius: 50%; }
 .mq-disco { background: radial-gradient(circle, #1d1b2e 0 5%, #e8568f 6% 22%, #f7a8c6 23% 25%, transparent 26%), conic-gradient(from 20deg, #fff0 0 8%, #ffffff30 12%, #fff0 18% 55%, #ffffff30 62%, #fff0 68%), repeating-radial-gradient(circle, #121019 0 4px, #2b2638 5px 6px); }
-.fase-sonando .mq-disco { animation: mq-gira 4s linear infinite; }
+.fase-sonando .mq-disco, .mq-disco.gira { animation: mq-gira 4s linear infinite; }
 @keyframes mq-gira { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .fase-sonando .mq-disco { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fase-sonando .mq-disco, .mq-disco.gira { animation: none; } }
 .mq-tele-titulo h1 { padding-bottom: 10px; font: 800 72px/1.08 Fraunces, Georgia, serif; font-variant-numeric: lining-nums; color: var(--b); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .mq-tele-titulo h1.largo { font-size: 48px; }
 .mq-tele-titulo p { font-size: 32px; line-height: 1.25; }

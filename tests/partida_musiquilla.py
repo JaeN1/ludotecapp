@@ -147,6 +147,26 @@ with sync_playwright() as pw:
     # Se desconecta el DJ: otro móvil puede cambiarlo
     admin.click('[data-act=siguiente]'); r, s = en('sonando')
 
+    # ---------- Aparato de la música: una tableta conectada como pantalla; nadie más necesita Spotify ----------
+    tab = person(ctx, 'Tablet', BASE + f'#/pantalla/{code}', vp={'width': 820, 'height': 1180})
+    uid = None
+    for _ in range(60):
+        uid = next((u for u, x in base(tv, code).get('screens', {}).items() if x['name'] == 'Tablet'), None)
+        if uid: break
+        tv.wait_for_timeout(50)
+    base(tv, code, 'r.screens[x].approved = true;', uid)
+    tab.click('[data-act=ser-musica]'); expect(tab.locator('.mq-repro h1')).to_contain_text('Canción'); expect(tv.locator('[data-act=ser-musica]')).to_have_count(0)
+    r, s = en('sonando'); c = MAZO[s['carta']]; D, J = dj(), movil(s['turno'])
+    assert c['titulo'] not in tab.locator('body').inner_text(), 'el aparato enseña el título antes de tiempo'
+    assert urllib.parse.unquote(tab.locator('[data-act=spotify]').get_attribute('href')).endswith(D.evaluate('decodeURIComponent(document.querySelector("[data-act=spotify]").href)').split('/')[-1])
+    expect(D.locator('.mq-dj')).to_contain_text('Ponla en el aparato de la música'); expect(D.locator('[data-act=no-puedo]')).to_have_count(0)
+    tab.screenshot(path=f'{SHOTS}/mq-10-aparato.png'); D.screenshot(path=f'{SHOTS}/mq-10-dj-con-aparato.png', full_page=True)
+    tab.set_viewport_size({'width': 360, 'height': 640}); cabe(tab); tab.screenshot(path=f'{SHOTS}/mq-10-aparato-movil.png')
+    J.click('.mq-hueco[data-hueco="0"]'); J.click('[data-act=colocar]'); D.click('[data-act=destapar-no]'); en('destapada'); expect(tab.locator('.mq-repro')).to_contain_text(c['titulo'])
+    D.click('[data-act=siguiente]'); en('sonando'); expect(tab.locator('.mq-repro')).to_have_attribute('data-carta', st()[1]['carta'])
+    tab.click('[data-act=dejar-musica]'); expect(tab.locator('.mq-tele')).to_be_visible(); expect(dj().locator('[data-act=no-puedo]')).to_be_visible()
+    tab.close()
+
     # ---------- DJ fijo: tiene su asiento y no compite ----------
     base(tv, code, 'r.state = { phase: "lobby" };')
     admin.select_option('[data-opt=modo]', 'individual'); admin.select_option('[data-opt=dj]', 'fijo')

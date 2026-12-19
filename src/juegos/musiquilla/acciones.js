@@ -31,3 +31,5 @@ export const corregirFicha = (net, code, mov) => tx(net, code, (s) => L.corregir
 export const siguiente = (net, code, room, mov) => tx(net, code, (s) => L.siguiente(s, room.players, mov, saca));
 export const comprar = (net, code, b, mov) => tx(net, code, (s) => L.comprar(s, b, mov, saca, anioDe));
 export const pasarTurno = (net, code, room, mov) => tx(net, code, (s) => L.pasarTurno(s, room.players, mov, saca));
+// La propia pantalla se apunta (o deja de serlo): solo cambia su nombre
+export const serAparatoMusica = (net, code, si) => net.set(`rooms/${code}/screens/${net.uid}/name`, si ? L.NOMBRE_MUSICA : 'Pantalla');

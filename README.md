@@ -77,7 +77,8 @@ src/
     perudo/                dados y faroles (el «dudo» peruano); los dados de cada uno viven en su secreto y bastan dos móviles
                            encendidos, los que sean, para destapar la mesa (`partir` y `juntar` en logica.js)
       ficha.js, logica.js (reglas puras), acciones.js, piezas.jsx (dado y cubilete), index.jsx (juego y tablero), perudo.css
-    musiquilla/            ordenar canciones por año; el DJ del turno las abre en Spotify con un enlace normal (sin API). Uso privado
+    musiquilla/            ordenar canciones por año; el DJ del turno las abre en Spotify con un enlace normal (sin API),
+                           en su móvil o en un «aparato de la música» conectado como pantalla. Uso privado
       ficha.js (`soloAdmin`), logica.js (reglas puras), acciones.js, canciones.js (300: una línea por canción), index.jsx (juego y tablero)
 database.rules.json        reglas de seguridad (protegen todo)
 tests/                     reglas (npm run test:rules) y recorrido completo en modo demo

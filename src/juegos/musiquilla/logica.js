@@ -30,6 +30,11 @@ export const fichasDe = (s, b) => s?.fichas?.[b] ?? 0;
 export const metaDe = (s) => s?.cfg?.meta || DEFAULT_SETTINGS.meta;
 export const robosDe = (s) => Object.entries(s?.robos || {}).map(([b, r]) => ({ b, ...r })).sort((x, y) => x.n - y.n);
 
+// Aparato de la música (opcional): un móvil o tableta conectado como pantalla, con Spotify abierto, que enseña el botón
+// de cada canción. Se reconoce por el nombre de la pantalla: así no hace falta cambiar las reglas de la base de datos.
+export const NOMBRE_MUSICA = '🎵 Música';
+export const aparatoMusica = (room) => Object.entries(room?.screens || {}).find(([, x]) => x.approved && x.name === NOMBRE_MUSICA)?.[0] || null;
+
 // ---------- línea temporal ----------
 
 // Huecos en los que `anio` queda bien: 0 = antes de la primera, n = después de la última.

@@ -191,6 +191,9 @@ ok(sh_('tele').write(`/rooms/${SH}/public/g7/roles`, 'FH'), 'y los roles al fina
 no(sh_('ana').write(`/rooms/${SH}/public/g7/r3`, 'H'), 'un jugador no se inventa respuestas del máster');
 no(sh_('tele').write(`/rooms/${SH}/state/phase`, 'gameEnd'), 'la tele no toca el estado: lo aplican los móviles');
 ok(sh_('ana').write(`/rooms/${SH}/state/phase`, 'votar'), 'los móviles aplican el estado');
+// Musiquilla: una pantalla activa se apunta ella misma como aparato de la música (solo cambia su nombre)
+ok(sh_('tele').write(`/rooms/${SH}/screens/tele/name`, '🎵 Música'), 'una pantalla activa se apunta como aparato de la música');
+no(sh_('ana').write(`/rooms/${SH}/screens/tele/name`, '🎵 Música'), 'un jugador no cambia el nombre de una pantalla');
 
 // ---------- Cambiar de juego sin cerrar la sala ----------
 const CJ = 'C4MB10';

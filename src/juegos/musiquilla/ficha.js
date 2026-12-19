@@ -24,6 +24,7 @@ export default {
   reglas: [
     'Cada jugador o equipo empieza con una canción en su línea temporal, con el año a la vista, y 2 fichas. Gana quien llegue antes a 10 canciones (o a las que elijáis).',
     'En cada turno hay un DJ, que no juega ese turno: su móvil le enseña qué canción toca y la abre en Spotify con un toque. Que nadie más le vea la pantalla.',
+    'Con un móvil o tableta de sobra basta un solo Spotify para todos: conéctalo a la sala como una tele (Pantallas → Conectar tele) y, con la partida en marcha, pulsa en él «Usar este aparato para la música». En cada turno, el DJ abre ahí la canción.',
     'Mejor con un altavoz Bluetooth. No pongáis la música en la tele: Spotify enseñaría el título.',
     'Si te toca, escucha y elige en qué hueco de tu línea va la canción: antes, después o entre las que ya tienes. Si el año coincide con el de otra, vale a los dos lados.',
     'Di también el título y el artista en voz alta: si el DJ lo da por bueno, ganas 1 ficha, aunque coloques mal la canción. Máximo, 5 fichas.',

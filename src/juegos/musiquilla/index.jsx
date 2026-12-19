@@ -143,19 +143,21 @@ function PanelDj(p) {
   const [abierta, setAbierta] = useState(null);
   const faltan = L.pendientes(s, room.players);
   const quien = nombreDe(s, room, s.turno);
+  const aparato = L.aparatoMusica(room);
   return (
     <section class="card mq-dj" data-carta={s.carta}>
       <span class="label">Solo para ti: que nadie vea tu pantalla</span>
       <h1>{c.titulo}</h1>
       <p>{c.artista}</p>
-      <a class={`btn btn-big ${abierta === s.carta || s.phase === 'robos' ? '' : 'btn-primary'}`} data-act="spotify" href={enlaceSpotify(c)} target="_blank" rel="noopener"
-        onClick={() => setAbierta(s.carta)}>{abierta === s.carta ? 'Volver a abrir Spotify' : 'Abrir en Spotify'}</a>
+      {aparato && <p class="mq-aviso">{s.phase === 'sonando' ? 'Ponla en el aparato de la música: allí tienes el botón.' : 'Suena en el aparato de la música.'}</p>}
+      {aparato ? <a class="link" data-act="spotify" href={enlaceSpotify(c)} target="_blank" rel="noopener">Abrirla en este móvil</a> : <a class={`btn btn-big ${abierta === s.carta || s.phase === 'robos' ? '' : 'btn-primary'}`} data-act="spotify" href={enlaceSpotify(c)} target="_blank" rel="noopener"
+        onClick={() => setAbierta(s.carta)}>{abierta === s.carta ? 'Volver a abrir Spotify' : 'Abrir en Spotify'}</a>}
       {s.phase === 'sonando' ? (
         <>
-          <p class="hint">Dale al play en la primera que salga y vuelve aquí. {quien} está eligiendo hueco.</p>
+          <p class="hint">Dale al play en la primera que salga{aparato ? '' : ' y vuelve aquí'}. {quien} está eligiendo hueco.</p>
           <div class="mq-enlaces">
             <button class="link" data-act="otra" disabled={busy} onClick={() => hacer(() => A.otraCancion(net, code, s.mov))}>No aparece: otra canción</button>
-            <button class="link" data-act="no-puedo" disabled={busy} onClick={() => hacer(() => A.cambiarDj(net, code, room, s.mov, true))}>No puedo ponerla: otro DJ</button>
+            {!aparato && <button class="link" data-act="no-puedo" disabled={busy} onClick={() => hacer(() => A.cambiarDj(net, code, room, s.mov, true))}>No puedo ponerla: otro DJ</button>}
           </div>
         </>
       ) : (
@@ -327,7 +329,45 @@ function LineaTele({ s, room }) {
   return <div class="mq-tele-linea" style={{ '--w': `${w}px` }}>{hueco(0)}{ids.map((id, i) => [<Carta key={id} id={id} />, hueco(i + 1)])}</div>;
 }
 
-export function Tablero({ room, code }) {
+// Una pantalla puede ser la tele o el aparato de la música
+export function Tablero({ net, room, code }) {
+  const aparato = L.aparatoMusica(room);
+  if (aparato && aparato === net?.uid) return <Reproductor net={net} room={room} code={code} />;
+  return (
+    <>
+      <Tele room={room} code={code} />
+      {net && !aparato && <button class="fs-btn flotante mq-ser-musica" data-act="ser-musica" onClick={() => A.serAparatoMusica(net, code, true).catch((e) => console.error('[musiquilla]', e))}>🎵 <span>Usar este aparato para la música</span></button>}
+    </>
+  );
+}
+
+// Aparato de la música: no enseña el título hasta que se destapa la carta (Spotify sí lo enseña al abrirlo)
+function Reproductor({ net, room, code }) {
+  const s = room.state || {};
+  const c = cancionDe(s.carta);
+  const [abierta, setAbierta] = useState(null);
+  const ya = abierta === s.carta;
+  const dj = persona(room, s.dj);
+  const enJuego = ['sonando', 'robos'].includes(s.phase) && c;
+  return (
+    <main class="mq-repro" data-carta={enJuego ? s.carta : null}>
+      <div class={`mq-disco${enJuego && ya ? ' gira' : ''}`} aria-hidden="true" />
+      {enJuego ? (
+        <>
+          <h1>Canción {s.ronda}</h1>
+          <p>Solo la toca <b>{dj}</b>, que es el DJ. Juega {nombreDe(s, room, s.turno)}.</p>
+          <a class={`btn btn-big ${ya ? '' : 'btn-primary'}`} data-act="spotify" href={enlaceSpotify(c)} target="_blank" rel="noopener" onClick={() => setAbierta(s.carta)}>{ya ? 'Volver a abrirla en Spotify' : 'Abrir en Spotify'}</a>
+          <p class="hint">En Spotify, dale al play en la primera que salga. El resto lo llevas desde tu móvil.</p>
+        </>
+      ) : s.phase === 'destapada' && c ? (
+        <><h1>{c.anio}</h1><p><b>{c.titulo}</b> · {c.artista}</p><p class="hint">Cuando paséis al siguiente turno, aquí saldrá otra canción.</p></>
+      ) : <h1>{s.phase === 'gameEnd' ? 'Fin de la partida' : 'Sacando una canción…'}</h1>}
+      <button class="link" data-act="dejar-musica" onClick={() => A.serAparatoMusica(net, code, false).catch((e) => console.error('[musiquilla]', e))}>Usar como tele</button>
+    </main>
+  );
+}
+
+function Tele({ room, code }) {
   const s = room.state || {};
   const qr = useQR(`${location.origin}${location.pathname}#/sala/${code}`);
   if (!s.lineas) return <Lienzo class="mq-tele"><h1 class="mq-tele-espera">Repartiendo canciones…</h1></Lienzo>;
