@@ -1,11 +1,11 @@
 // Biblioteca: conectados, salas y catálogo de juegos
 import { useState } from 'preact/hooks';
-import { FICHAS, fichaDe } from '../juegos/catalogo.js';
+import { fichaDe, fichasPara } from '../juegos/catalogo.js';
 import { sePuedeLanzar, faltan } from '../nucleo/asientos.js';
 import {
   abrirSala, sentarse, levantarse, lanzar, cerrarSalas, expulsar, aprobarPantalla, emparejarTele, quitarPantalla, convertirEnPantalla, volverALaSala, cambiarOpcion, cambiarJuego, phaseOf, haceCuanto,
 } from '../nucleo/salas.js';
-import { gestiona, puedeAbrir } from '../nucleo/permisos.js';
+import { esAdmin, gestiona, puedeAbrir } from '../nucleo/permisos.js';
 import { Carrusel } from './Carrusel.jsx';
 import { CambiarJuego } from '../sala/CambiarJuego.jsx';
 import { Asientos, Pantallas, BotonConfirmar, Modal, Opciones } from '../nucleo/ui.jsx';
@@ -67,7 +67,7 @@ export function Biblioteca({ net, name, online, rooms, onViewing }) {
 
       <section>
         <div class="section-head"><h2>Juegos</h2></div>
-        <Carrusel fichas={FICHAS} admin={abre} onInfo={showInfo} onOpen={(f) => act(abrirSala(net, f))} />
+        <Carrusel fichas={fichasPara(esAdmin(net))} admin={abre} onInfo={showInfo} onOpen={(f) => act(abrirSala(net, f))} />
       </section>
 
       {info && (
@@ -116,7 +116,7 @@ function SalaCard({ net, code, room: r, rooms, name, act, online }) {
       {lobby && admin && (
         <Opciones ficha={ficha} settings={r.settings} editable={admin} onChange={(k, v) => act(cambiarOpcion(net, code, k, v))} />
       )}
-      {admin && <CambiarJuego compacto ficha={ficha} room={r} onChange={(f) => act(cambiarJuego(net, code, r, f))} />}
+      {admin && <CambiarJuego compacto net={net} ficha={ficha} room={r} onChange={(f) => act(cambiarJuego(net, code, r, f))} />}
       <div class="row actions">
         {lobby && seated && <button class="btn btn-small" data-act="stand" onClick={() => act(levantarse(net, code))}>Levantarme</button>}
         {!lobby && seated && <a class="btn btn-small btn-primary" href={`#/sala/${code}`}>Volver a la partida</a>}

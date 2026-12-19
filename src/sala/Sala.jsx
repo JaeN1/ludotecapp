@@ -73,7 +73,7 @@ export function Sala({ net, code, rooms, name, loaded }) {
       </section>
 
       {organiza && (
-        <CambiarJuego ficha={ficha} room={room} onChange={(f) => act(cambiarJuego(net, code, room, f))} />
+        <CambiarJuego net={net} ficha={ficha} room={room} onChange={(f) => act(cambiarJuego(net, code, room, f))} />
       )}
 
       {phase === 'lobby' && (

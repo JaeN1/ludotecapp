@@ -77,6 +77,8 @@ src/
     perudo/                dados y faroles (el «dudo» peruano); los dados de cada uno viven en su secreto y bastan dos móviles
                            encendidos, los que sean, para destapar la mesa (`partir` y `juntar` en logica.js)
       ficha.js, logica.js (reglas puras), acciones.js, piezas.jsx (dado y cubilete), index.jsx (juego y tablero), perudo.css
+    musiquilla/            ordenar canciones por año; el DJ del turno las abre en Spotify con un enlace normal (sin API). Uso privado
+      ficha.js (`soloAdmin`), logica.js (reglas puras), acciones.js, canciones.js (300: una línea por canción), index.jsx (juego y tablero)
 database.rules.json        reglas de seguridad (protegen todo)
 tests/                     reglas (npm run test:rules) y recorrido completo en modo demo
 ```
@@ -87,7 +89,8 @@ tests/                     reglas (npm run test:rules) y recorrido completo en m
    - `ficha.js`: `id`, `titulo`, `resumen`, `jugadores`, `duracion`, `color`, `reglas[]`,
      `textoLanzar(opciones)` (opcional, texto del botón de lanzar), `asientos` (`equipos`, `individual`, `duelo` o `grupos` con nombre propio y `comprobar(jugadores, opciones)`), `opciones` y `opcionesPorDefecto`, `iniciar(jugadores, opciones)` → estado inicial
      (con `phase` distinto de `lobby`). Opcionales: `alSalirJugador(estado, jugadores, uid)`,
-     `resumenEstado(estado)` y `entrarConLaPartidaEmpezada`.
+     `resumenEstado(estado)`, `entrarConLaPartidaEmpezada` y `soloAdmin` (solo lo ven en el catálogo el owner y los admins;
+     a sus salas se sienta cualquiera).
    - `index.jsx`: componente por defecto que recibe `{ net, code, room, uid, secret, ficha, onVolverALaSala }`
      y, opcionalmente, `export function Tablero({ room, ficha, net, code })` para las pantallas (solo datos públicos).
      También opcional: `export function PanelSala({ net, code, room, ficha })`, un panel para los organizadores que siguen la
@@ -188,6 +191,7 @@ python tests/partida_dune.py http://localhost:4175/        # Dune: 2 contra 2 co
 python tests/partida_dune_mesa.py http://localhost:4175/   # Dune: 4 personas con un solo móvil para todos
 python tests/partida_dune_tutorial.py http://localhost:4175/ # Dune: tutorial lanzado por el admin; cada paso cabe en una tele de 960×540 (TUT_CAPTURAS=1 guarda la tele y el móvil de cada paso)
 python tests/partida_perudo.py http://localhost:4175/      # Perudo: partida a 4 con tele y Calza, otra a 3 con los dados ocultos, móviles apagados al destapar y tele sin scroll (PE_SEED=n para variar)
+python tests/partida_musiquilla.py http://localhost:4175/  # Musiquilla: a 4 con tele, robos, saltar, comprar, otro DJ, llegar tarde, equipos con un móvil, DJ fijo y tele llena a 10
 python tests/partida_dune_tele.py http://localhost:4175/    # Dune: la tele sin scroll de 960×540 a 1920×1200, con vetos, Tanque, Cono y registro largo
 ```
 
