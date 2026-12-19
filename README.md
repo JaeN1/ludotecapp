@@ -74,6 +74,9 @@ src/
       tutorial.js (guion del reglamento), figuras.jsx (dibujos propios), Tutorial.jsx (tutorial y PanelSala)
     unanimo/               coincidir en las palabras (de Theo y Ora Coster); las de cada uno viven en su secreto hasta que las dice
       ficha.js, temas.js (lista propia), texto.js (sugerir coincidencias), logica.js (reglas puras), acciones.js, index.jsx (móviles y tele)
+    perudo/                dados y faroles (el «dudo» peruano); los dados de cada uno viven en su secreto y bastan dos móviles
+                           encendidos, los que sean, para destapar la mesa (`partir` y `juntar` en logica.js)
+      ficha.js, logica.js (reglas puras), acciones.js, piezas.jsx (dado y cubilete), index.jsx (juego y tablero), perudo.css
 database.rules.json        reglas de seguridad (protegen todo)
 tests/                     reglas (npm run test:rules) y recorrido completo en modo demo
 ```
@@ -94,7 +97,7 @@ tests/                     reglas (npm run test:rules) y recorrido completo en m
    (J1, J2… a la misma distancia) y pone delante de cada uno la carta que ha bajado (lo usan Seas of Strife, The Mind, Skull King, Prey Another Day y Schadenfreude).
    Tableros con mucha información: `Lienzo` (`src/nucleo/ui.jsx`) es un lienzo de 1920×1080 que se escala para caber
    entero en la pantalla, así nunca hay scroll en la tele (muchas le dicen a la página que miden 960×540). Dentro,
-   las medidas van en px del lienzo, no en `vw`. Lo usa Dune (partida y tutorial).
+   las medidas van en px del lienzo, no en `vw`. Lo usan Dune (partida y tutorial) y Perudo.
 4. Portada (opcional) para el carrusel de la biblioteca: deja `portada.jpg` (o `.png` / `.webp`) en la carpeta
    del juego, en vertical 3:4 (p. ej. 600×800). Se detecta sola al compilar; si no hay, se dibuja una con el título y el color.
 
@@ -184,6 +187,7 @@ python tests/partida_unanimo.py http://localhost:4175/     # Unánimo: partida a
 python tests/partida_dune.py http://localhost:4175/        # Dune: 2 contra 2 con tele, una ronda, un móvil sin batería y otro nuevo, victoria al tomar Arrakeen
 python tests/partida_dune_mesa.py http://localhost:4175/   # Dune: 4 personas con un solo móvil para todos
 python tests/partida_dune_tutorial.py http://localhost:4175/ # Dune: tutorial lanzado por el admin; cada paso cabe en una tele de 960×540 (TUT_CAPTURAS=1 guarda la tele y el móvil de cada paso)
+python tests/partida_perudo.py http://localhost:4175/      # Perudo: partida a 4 con tele y Calza, otra a 3 con los dados ocultos, móviles apagados al destapar y tele sin scroll (PE_SEED=n para variar)
 python tests/partida_dune_tele.py http://localhost:4175/    # Dune: la tele sin scroll de 960×540 a 1920×1200, con vetos, Tanque, Cono y registro largo
 ```
 
