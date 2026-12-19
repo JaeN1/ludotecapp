@@ -62,6 +62,8 @@ with sync_playwright() as pw:
 
     # ---- Carla (A) prepara su carta mientras Ana escribe ----
     expect(carla.locator('.prox-carta')).to_contain_text('ronda 2')
+    carla.locator('.prox-carta').scroll_into_view_if_needed(); carla.wait_for_timeout(300)
+    carla.screenshot(path=f'{SHOTS}/prox-0-cerrada.png')
     expect(ana.locator('.prox-carta')).to_have_count(0)  # quien escribe ahora no la ve
     carla.click('[data-act=prox-abrir]')
     expect(carla.locator('.prox-carta .message-options .option')).to_have_count(6)
@@ -70,7 +72,9 @@ with sync_playwright() as pw:
     elegida = carla.locator('.prox-carta .option.selected span').first.inner_text()
     for i, c in enumerate(['Pista uno', 'Pista dos', 'Pista tres']):
         carla.locator('.prox-carta .clue-input input').nth(i).fill(c)
-    carla.screenshot(path=f'{SHOTS}/prox-1-carla.png', full_page=True)
+    carla.locator('.prox-carta').scroll_into_view_if_needed(); carla.wait_for_timeout(300)
+    carla.screenshot(path=f'{SHOTS}/prox-1-carla.png')
+    carla.locator('.prox-carta').screenshot(path=f'{SHOTS}/prox-1b-tarjeta.png')
     carla.click('[data-act=prox-cerrar]')
     expect(carla.locator('.prox-carta .option')).to_have_count(0)
     # Nadie más la ve (la tele tampoco)
@@ -108,7 +112,7 @@ with sync_playwright() as pw:
     expect(carla.get_by_text('Eres el Insider')).to_be_visible()
     expect(carla.locator('main .option.selected span').first).to_have_text(elegida)
     expect(carla.locator('main .clue-input input').nth(1)).to_have_value('Pista dos')
-    carla.screenshot(path=f'{SHOTS}/prox-4-ronda2.png', full_page=True)
+    carla.screenshot(path=f'{SHOTS}/prox-4-ronda2.png')
     print('Errores:', errors or 'ninguno')
     assert not errors
     br.close()
