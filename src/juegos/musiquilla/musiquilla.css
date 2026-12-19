@@ -1,0 +1,104 @@
+/* Musiquilla: cartas como fundas de disco, con el color de su década */
+.mq { gap: 12px; padding-bottom: 24px; }
+.mq h1, .mq p { margin: 0; }
+.mq-marcador { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+.mq-marcador li { min-width: 0; padding: 5px 10px; border-radius: 10px; background: var(--bg-2); border: 2px solid transparent; border-left: 5px solid var(--b); }
+.mq-marcador li.turno { border-color: var(--b); background: color-mix(in srgb, var(--b) 18%, var(--bg-2)); }
+.mq-marcador span { display: block; white-space: nowrap; }
+.mq-nombre { overflow: hidden; text-overflow: ellipsis; font-size: .85rem; }
+.mq-nombre em { font-style: normal; color: var(--accent); }
+.mq-marcador b { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.mq-marcador small { color: var(--muted); }
+.mq .mq-fichas, .mq-tele .mq-fichas { display: inline-flex; gap: 3px; vertical-align: middle; }
+.mq-fichas i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+.mq-turno { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--b) 20%, var(--bg-2)); }
+.mq-turno b { font-size: 1.15rem; }
+.mq-turno span { color: var(--muted); }
+.mq-aviso { padding: 8px 12px; border-radius: 12px; background: #ffd16618; border: 1px dashed var(--accent); }
+.mq-enlaces { display: flex; flex-wrap: wrap; gap: 4px 18px; justify-content: center; }
+.mq .link { min-height: 44px; }
+
+.mq-carta { display: grid; grid-template-columns: 74px 1fr; align-items: center; border-radius: 10px; overflow: hidden; background: var(--board); color: var(--ink); }
+.mq-carta > b { align-self: stretch; display: grid; place-items: center; padding: 8px 4px; background: var(--d); color: #1d1206; font: 800 1.45rem/1 Fraunces, Georgia, serif; font-variant-numeric: lining-nums; }
+.mq-carta span { display: grid; padding: 6px 12px; min-width: 0; line-height: 1.2; }
+.mq-carta strong { color: var(--ink); font-weight: 650; overflow-wrap: anywhere; }
+.mq-carta small { color: #5d5775; }
+.mq-linea { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.mq-hueco { width: 100%; min-height: 44px; font: inherit; color: var(--text); background: transparent; border: 2px dashed #6f679c; border-radius: 10px; cursor: pointer; }
+.mq-hueco.on { border: 2px solid var(--accent); background: var(--accent); color: #1d1b2e; font-weight: 700; }
+.mq-hueco:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.mq-marca { display: grid; gap: 4px; }
+.mq-marca span { padding: 10px 12px; border-radius: 10px; text-align: center; font-weight: 700; color: #1d1b2e; background: var(--b); }
+.mq-mia h2, .mq-robo h2 { margin-bottom: 10px; }
+.mq-robo { display: grid; gap: 10px; } .mq-robo h2 { margin: 0; color: var(--text); font-size: 1.15rem; }
+
+.mq-panel { position: sticky; bottom: 8px; z-index: 3; display: grid; gap: 8px; padding: 12px; text-align: center; background: var(--card); border: 2px solid var(--accent); border-radius: var(--radius); box-shadow: 0 -6px 24px #0007; }
+.mq-panel .btn { margin: 0; }
+.mq-dj { display: grid; gap: 8px; text-align: center; border: 2px solid #e8568f; }
+.mq-dj h1 { font: 800 1.7rem/1.15 Fraunces, Georgia, serif; text-wrap: balance; }
+.mq-dj a.btn { display: block; text-align: center; text-decoration: none; }
+.mq-destapar { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+
+.mq-destapada { display: grid; gap: 8px; text-align: center; border-top: 8px solid var(--d); }
+.mq-anio { font: 800 4.6rem/1 Fraunces, Georgia, serif; font-variant-numeric: lining-nums; color: var(--d); }
+.mq-frase { padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--bad) 24%, var(--bg-2)); font-weight: 600; }
+.ok .mq-frase { background: color-mix(in srgb, var(--good) 24%, var(--bg-2)); }
+.robada .mq-frase { background: color-mix(in srgb, var(--accent) 24%, var(--bg-2)); }
+.mq-ganador { text-align: center; border-color: var(--b); } .mq-ganador h1 { color: var(--b); }
+.mq details summary { cursor: pointer; min-height: 32px; font-weight: 600; } .mq details .mq-linea { margin-top: 10px; }
+
+/* Aparato de la música: móvil o tableta, también en media pantalla junto a Spotify */
+.mq-repro { min-height: calc(100dvh - 130px); display: grid; align-content: center; justify-items: center; gap: 14px; padding: 16px 20px 80px; text-align: center; }
+.mq-repro h1, .mq-repro p { margin: 0; } .mq-repro p { max-width: 34ch; font-size: 1.1rem; }
+.mq-repro h1 { font: 800 clamp(2.4rem, 9vw, 4rem)/1.05 Fraunces, Georgia, serif; font-variant-numeric: lining-nums; }
+.mq-repro .btn-big { width: min(420px, 100%); text-align: center; text-decoration: none; font-size: 1.3rem; padding-block: 20px; }
+.mq-repro .link { min-height: 44px; }
+.fs-btn.flotante.mq-ser-musica { right: auto; left: 16px; }
+
+/* Tele: medidas en px del lienzo de 1920×1080 */
+.mq-tele { display: grid; grid-template-rows: 176px 388px 1fr; gap: 20px; padding: 28px 40px 92px; }
+.mq-tele h1, .mq-tele p { margin: 0; }
+.mq-tele .label { font-size: 22px; }
+.mq-tele-espera { font-size: 64px; place-self: center; grid-row: 2; }
+.mq-tele header { display: grid; grid-template-columns: 160px minmax(0, 1fr) auto auto; gap: 36px; align-items: center; }
+.mq-disco { width: 160px; height: 160px; border-radius: 50%; }
+.mq-disco { background: radial-gradient(circle, #1d1b2e 0 5%, #e8568f 6% 22%, #f7a8c6 23% 25%, transparent 26%), conic-gradient(from 20deg, #fff0 0 8%, #ffffff30 12%, #fff0 18% 55%, #ffffff30 62%, #fff0 68%), repeating-radial-gradient(circle, #121019 0 4px, #2b2638 5px 6px); }
+.fase-sonando .mq-disco, .mq-disco.gira { animation: mq-gira 4s linear infinite; }
+@keyframes mq-gira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .fase-sonando .mq-disco, .mq-disco.gira { animation: none; } }
+.mq-tele-titulo h1 { padding-bottom: 10px; font: 800 72px/1.08 Fraunces, Georgia, serif; font-variant-numeric: lining-nums; color: var(--b); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.mq-tele-titulo h1.largo { font-size: 48px; }
+.mq-tele-titulo p { font-size: 32px; line-height: 1.25; }
+.mq-tele-dj { display: grid; max-width: 260px; } .mq-tele-dj b { font-size: 38px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mq-tele-qr { display: flex; align-items: center; gap: 16px; } .mq-tele-qr img { width: 132px; border-radius: 10px; } .mq-tele-qr > div { display: grid; } .mq-tele-qr b { font: 800 34px ui-monospace, Menlo, monospace; letter-spacing: .05em; }
+.mq-tele-escena { display: grid; align-items: center; min-width: 0; border-block: 2px solid var(--line); }
+.mq-tele-linea { display: flex; justify-content: center; align-items: center; gap: 12px; }
+.mq-tele .mq-carta { width: var(--w); height: 324px; flex: none; grid-template: 96px 1fr / 100%; align-items: start; border-radius: 14px; }
+.mq-tele .mq-carta > b { font-size: clamp(40px, calc(var(--w) * .3), 62px); }
+.mq-tele .mq-carta span { padding: 12px 10px; gap: 8px; }
+.mq-tele .mq-carta strong { font-size: clamp(22px, calc(var(--w) * .14), 30px); line-height: 1.12; overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.mq-tele .mq-carta small { font-size: clamp(19px, calc(var(--w) * .11), 24px); overflow-wrap: break-word; display: -webkit-box; line-height: 1.2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mq-tele .mq-carta.puesta { height: 350px; box-shadow: 0 0 0 7px var(--text); }
+.mq-tele .mq-carta.puesta:not(.ok, .mal) { grid-template: 1fr / 100%; background: var(--d); }
+.mq-tele .mq-carta .mq-incognita { font-size: 150px; }
+.mq-tele .mq-carta.ok { box-shadow: 0 0 0 8px var(--good); }
+.mq-tele .mq-carta.mal { box-shadow: 0 0 0 8px var(--bad); }
+.mq-ladron { width: 64px; flex: none; display: grid; justify-items: center; gap: 12px; }
+.mq-ladron i { width: 60px; height: 60px; border-radius: 50%; background: var(--b); border: 6px solid var(--bg); box-shadow: 0 0 0 4px var(--b); }
+.mq-ladron span { writing-mode: vertical-rl; max-height: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 28px; font-weight: 700; color: var(--b); }
+.mq-ladron.gana i { background: var(--good); box-shadow: 0 0 0 4px var(--good); }
+.mq-tele-todos { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--filas), minmax(0, 84px)); gap: 10px 20px; align-content: start; min-height: 0; }
+.mq-tele-todos.dos { grid-template-columns: 1fr 1fr; gap: 8px 20px; grid-template-rows: repeat(var(--filas), minmax(0, 72px)); }
+.mq-tele-todos li { display: grid; grid-template-columns: 330px 110px 120px 1fr; align-items: center; gap: 16px; min-width: 0; padding: 0 18px; border-radius: 12px; background: var(--card); border: 4px solid transparent; border-left: 14px solid var(--b); }
+.mq-tele-todos li.turno, .mq-tele-todos li.gana { border-color: var(--b); background: color-mix(in srgb, var(--b) 22%, var(--card)); }
+.mq-tele-quien { display: grid; min-width: 0; line-height: 1.15; } .mq-tele-quien > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mq-tele .mq-nombre { font-size: 32px; } .mq-tele-quien small { font-size: 21px; color: var(--muted); }
+.mq-tele-todos li > b { font-size: 46px; line-height: 1; font-variant-numeric: tabular-nums; } .mq-tele-todos li > b small { font-size: 24px; color: var(--muted); }
+.mq-tele .mq-fichas i { width: 20px; height: 20px; }
+.mq-anios { display: flex; gap: 6px; min-width: 0; }
+.mq-anios i { font: 700 25px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; padding: 8px 9px; border-radius: 8px; background: var(--d); color: #1d1206; }
+.mq-anios i.nueva { box-shadow: 0 0 0 4px var(--text); }
+.mq-tele-todos.dos li { grid-template-columns: 160px 74px 92px 1fr; gap: 8px; padding: 0 12px; }
+.mq-tele-todos.dos .mq-nombre { font-size: 26px; } .mq-tele-todos.dos li > b { font-size: 36px; } .mq-tele-todos.dos .mq-fichas i { width: 15px; height: 15px; }
+.mq-tele-todos.dos .mq-anios { gap: 3px; } .mq-tele-todos.dos .mq-anios i { font-size: 19px; padding: 6px 3px; }

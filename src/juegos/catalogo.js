@@ -12,8 +12,13 @@ import dune from './dune/ficha.js';
 import smart10 from './smart10/ficha.js';
 import unanimo from './unanimo/ficha.js';
 import perudo from './perudo/ficha.js';
+import musiquilla from './musiquilla/ficha.js';
 
-export const FICHAS = [triangulacion, artistaFalso, wavelength, seasOfStrife, theMind, secretHitler, skullKing, preyAnotherDay, schadenfreude, dune, smart10, unanimo, perudo];
+export const FICHAS = [triangulacion, artistaFalso, wavelength, seasOfStrife, theMind, secretHitler, skullKing, preyAnotherDay, schadenfreude, dune, smart10, unanimo, perudo, musiquilla];
+
+// Juegos que puede abrir quien tiene ese rol: los de `soloAdmin` (p. ej. Musiquilla, de uso privado) solo los ven owner y admins.
+// A sus salas se puede sentar cualquiera, como siempre.
+export const fichasPara = (admin) => FICHAS.filter((f) => admin || !f.soloAdmin);
 
 // Las pantallas de cada juego se cargan solo al entrar en una partida suya
 const CARGADORES = {
@@ -30,6 +35,7 @@ const CARGADORES = {
   smart10: () => import('./smart10/index.jsx'),
   unanimo: () => import('./unanimo/index.jsx'),
   perudo: () => import('./perudo/index.jsx'),
+  musiquilla: () => import('./musiquilla/index.jsx'),
 };
 
 // Portadas para el carrusel: basta con dejar `portada.jpg` (o .png / .webp) en la carpeta del juego

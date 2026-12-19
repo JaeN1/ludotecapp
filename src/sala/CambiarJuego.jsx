@@ -2,11 +2,12 @@
 // se termina y la sala pasa al juego nuevo, lista para lanzar.
 // Lo usan la vista de sala y la tarjeta de sala de la portada.
 import { useEffect, useState } from 'preact/hooks';
-import { FICHAS, fichaDe } from '../juegos/catalogo.js';
+import { fichaDe, fichasPara } from '../juegos/catalogo.js';
 import { grupos } from '../nucleo/asientos.js';
+import { esAdmin } from '../nucleo/permisos.js';
 import { phaseOf, recolocarme } from '../nucleo/salas.js';
 
-export function CambiarJuego({ ficha, room, onChange, compacto }) {
+export function CambiarJuego({ net, ficha, room, onChange, compacto }) {
   const [abierto, setAbierto] = useState(false);
   const [elegido, setElegido] = useState(null);
   const fase = phaseOf(room);
@@ -31,7 +32,7 @@ export function CambiarJuego({ ficha, room, onChange, compacto }) {
           <p class="hint">Mismos jugadores, mismo código y mismas pantallas. Si el juego nuevo se sienta de otra forma (equipos o individual), cada uno se recoloca solo.
             {fase !== 'lobby' && <b> Se termina la partida de {ficha.titulo}{enPartida ? ' en curso' : ''}.</b>}</p>
           <div class="juegos-sala">
-            {FICHAS.map((f) => (
+            {fichasPara(esAdmin(net)).map((f) => (
               <button key={f.id} class={`juego-sala${f.id === ficha.id ? ' actual' : ''}${elegido?.id === f.id ? ' elegido' : ''}${cabe(f) ? '' : ' no-cabe'}`} data-juego-sala={f.id}
                 style={{ '--game': f.color }} disabled={f.id === ficha.id}
                 onClick={() => (enPartida ? setElegido(f) : (setAbierto(false), onChange(f)))}>
