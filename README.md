@@ -80,6 +80,9 @@ src/
     musiquilla/            ordenar canciones por año; el DJ del turno las abre en Spotify con un enlace normal (sin API),
                            en su móvil o en un «aparato de la música» conectado como pantalla. Uso privado
       ficha.js (`soloAdmin`), logica.js (reglas puras), acciones.js, canciones.js (300: una línea por canción), mazos.js (épocas y en español), index.jsx (juego y tablero)
+    codigo-secreto/        dos equipos y 25 palabras (Codenames); la clave solo está en los secretos de los dos jefes: la reparte
+                           el móvil de uno y cada palabra tocada la destapa el móvil de un jefe
+      ficha.js, palabras.js (lista propia), logica.js (reglas puras), acciones.js, index.jsx (juego y tablero), codigo.css
     solo-una/              cooperativo de pistas (Just One); las iguales se tachan solas y la mesa revisa antes de enseñarlas.
                            Ni la tele ni el móvil de quien adivina enseñan la palabra ni las pistas antes de tiempo
       ficha.js, palabras.js (lista propia), logica.js (reglas puras), acciones.js, index.jsx (juego y tablero), solo-una.css
@@ -196,6 +199,7 @@ python tests/partida_dune_mesa.py http://localhost:4175/   # Dune: 4 personas co
 python tests/partida_dune_tutorial.py http://localhost:4175/ # Dune: tutorial lanzado por el admin; cada paso cabe en una tele de 960×540 (TUT_CAPTURAS=1 guarda la tele y el móvil de cada paso)
 python tests/partida_perudo.py http://localhost:4175/      # Perudo: partida a 4 con tele y Calza, otra a 3 con los dados ocultos, móviles apagados al destapar y tele sin scroll (PE_SEED=n para variar)
 python tests/partida_musiquilla.py http://localhost:4175/  # Musiquilla: a 4 con tele, robos, saltar, comprar, otro DJ, llegar tarde, equipos con un móvil, DJ fijo y tele llena a 10
+python tests/partida_codigo.py http://localhost:4175/      # Código Secreto: ronda a 4 con tele (civil, regalo, pasar, recarga del jefe), asesino y un móvil por equipo con pista en voz alta
 python tests/partida_solo_una.py http://localhost:4175/    # Solo una: 13 cartas a 4 con tele (repetidas, tachar a mano, otra palabra, darla por buena) y dos pistas cada uno a 3
 python tests/partida_dune_tele.py http://localhost:4175/    # Dune: la tele sin scroll de 960×540 a 1920×1200, con vetos, Tanque, Cono y registro largo
 ```

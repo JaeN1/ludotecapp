@@ -13,9 +13,10 @@ import smart10 from './smart10/ficha.js';
 import unanimo from './unanimo/ficha.js';
 import perudo from './perudo/ficha.js';
 import musiquilla from './musiquilla/ficha.js';
-import soloUna from './solo-una/ficha.js';
+import codigoSecreto from './codigo-secreto/ficha.js';
 
-export const FICHAS = [triangulacion, artistaFalso, wavelength, seasOfStrife, theMind, secretHitler, skullKing, preyAnotherDay, schadenfreude, dune, smart10, unanimo, perudo, musiquilla, soloUna];
+import soloUna from './solo-una/ficha.js';
+export const FICHAS = [triangulacion, artistaFalso, wavelength, seasOfStrife, theMind, secretHitler, skullKing, preyAnotherDay, schadenfreude, dune, smart10, unanimo, perudo, musiquilla, codigoSecreto, soloUna];
 
 // Juegos que puede abrir quien tiene ese rol: los de `soloAdmin` (p. ej. Musiquilla, de uso privado) solo los ven owner y admins.
 // A sus salas se puede sentar cualquiera, como siempre.
@@ -37,6 +38,7 @@ const CARGADORES = {
   unanimo: () => import('./unanimo/index.jsx'),
   perudo: () => import('./perudo/index.jsx'),
   musiquilla: () => import('./musiquilla/index.jsx'),
+  'codigo-secreto': () => import('./codigo-secreto/index.jsx'),
   'solo-una': () => import('./solo-una/index.jsx'),
 };
 

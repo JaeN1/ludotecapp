@@ -1,0 +1,95 @@
+/* ================= Código Secreto ================= */
+.cs { --civil: #d9c9a3; --asesino: #121018; }
+.cs h2 { margin: 0 0 6px; }
+.cs-cabecera { display: grid; gap: 4px; }
+.cs-cab-fila { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cs-rol { margin: 0; text-align: center; }
+.cs-quedan { display: flex; gap: 6px; }
+.cs-quedan span { min-width: 34px; text-align: center; border-radius: 8px; padding: 2px 8px; font-weight: 800; color: var(--ink); opacity: .7; }
+.cs-quedan span.turno { opacity: 1; box-shadow: 0 0 0 2px var(--text); }
+.cs-quedan-A { background: var(--team-a); }
+.cs-quedan-B { background: var(--team-b); }
+.cs-espera { margin: 4px 0; }
+.cs-aviso { color: var(--accent); margin: 0; }
+.cs-gestion { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 14px; }
+.cs-ultimo { margin: 0; color: var(--muted); }
+.cs-c { border-radius: 6px; padding: 0 6px; color: var(--ink); font-weight: 700; }
+.cs-c.c-A { background: var(--team-a); } .cs-c.c-B { background: var(--team-b); }
+.cs-c.c-N { background: var(--civil); } .cs-c.c-X { background: var(--asesino); color: #fff; }
+
+/* Pista */
+.cs-pista { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 4px 12px; text-align: center;
+  border: 2px solid var(--line); border-radius: 14px; padding: 6px 12px; background: var(--bg-2); }
+.cs-pista-A { border-color: var(--team-a); } .cs-pista-B { border-color: var(--team-b); }
+.cs-pista-t { font-family: var(--marker); font-size: 1.8rem; line-height: 1.15; overflow-wrap: anywhere; }
+.cs-pista-n { font-family: var(--marker); font-size: 2rem; color: var(--accent); }
+.cs-pista small { width: 100%; color: var(--muted); }
+
+/* Cuadrícula */
+.cs-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.cs-carta { position: relative; display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 2px;
+  border-radius: 8px; border: 2px solid transparent; background: #f4ead2; color: var(--ink); font: inherit;
+  font-weight: 700; font-size: 11.5px; letter-spacing: -.01em; line-height: 1.1; text-align: center; hyphens: auto; overflow-wrap: anywhere; }
+.cs-carta span { min-width: 0; }
+button.cs-carta { cursor: pointer; }
+.cs-carta.tocable:active { transform: scale(.96); }
+.cs-carta.sel { box-shadow: 0 0 0 3px var(--accent); }
+.cs-carta.tocada { animation: cs-late 0.8s ease-in-out infinite alternate; box-shadow: 0 0 0 3px var(--accent); }
+@keyframes cs-late { to { transform: scale(1.06); } }
+/* La clave del jefe: color suave en las que quedan por destapar */
+.cs-carta.k-A { background: color-mix(in srgb, var(--team-a) 55%, #f4ead2); border-color: var(--team-a); }
+.cs-carta.k-B { background: color-mix(in srgb, var(--team-b) 55%, #f4ead2); border-color: var(--team-b); }
+.cs-carta.k-N { background: #f4ead2; border-color: #b9a77d; }
+.cs-carta.k-X { background: #5b5566; color: #fff; border-color: var(--asesino); }
+/* Destapadas */
+.cs-carta.dest { color: var(--ink); }
+.cs-carta.c-A { background: var(--team-a); }
+.cs-carta.c-B { background: var(--team-b); }
+.cs-carta.c-N { background: var(--civil); }
+.cs-carta.c-X { background: var(--asesino); color: #fff; }
+.cs-grid:not(.con-clave) .cs-carta.dest span, .cs-grid.con-clave .cs-carta.dest span { opacity: .55; }
+.cs-carta.ultima { box-shadow: 0 0 0 3px #fff; }
+.cs-carta i { position: absolute; top: 1px; right: 4px; font-style: normal; font-size: 12px; }
+
+/* Formulario del jefe */
+.cs-form { display: grid; gap: 10px; }
+.cs-numeros { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.cs-num { padding: 10px 0; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text); font: inherit; font-weight: 800; font-size: 1.1rem; cursor: pointer; }
+.cs-num.on { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+.cs-acciones { display: grid; gap: 8px; }
+
+/* Historial de pistas */
+.cs-hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.cs-hist li { background: var(--bg-2); border-radius: 10px; padding: 4px 10px; }
+.cs-hist small { color: var(--muted); }
+
+/* Tele: 1920 × 1080 fijos */
+.cs-tele { display: grid; grid-template-columns: 430px 1fr; gap: 40px; padding: 40px 48px; font-size: 28px; }
+.cs-tele-lado { display: flex; flex-direction: column; gap: 24px; min-height: 0; }
+.cs-tele-equipos { display: grid; gap: 16px; }
+.cs-tele-eq { display: flex; align-items: center; gap: 18px; border-radius: 22px; padding: 14px 20px; background: var(--card); border: 3px solid transparent; opacity: .75; }
+.cs-tele-eq.turno { opacity: 1; border-color: #fff; }
+.cs-tele-eq.eq-A .cs-tele-q { background: var(--team-a); }
+.cs-tele-eq.eq-B .cs-tele-q { background: var(--team-b); }
+.cs-tele-q { min-width: 96px; text-align: center; border-radius: 16px; color: var(--ink); font: 400 72px/1.1 var(--marker); }
+.cs-tele-eq > span:last-child { display: grid; font-weight: 700; font-size: 34px; }
+.cs-tele-eq small { font-weight: 400; font-size: 24px; color: var(--muted); }
+.cs-hist.tele { flex: 1; min-height: 0; overflow: hidden; align-content: start; }
+.cs-hist.tele li { font-size: 26px; padding: 8px 14px; border-radius: 14px; }
+.cs-tele-pie { display: flex; justify-content: space-between; align-items: center; font-size: 24px; color: var(--muted); }
+.cs-tele-pie .score { font-size: 34px; }
+.cs-tele-pie b { color: var(--text); letter-spacing: .08em; }
+.cs-tele-centro { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.cs-tele-cab { height: 150px; display: flex; align-items: center; justify-content: center; gap: 36px; flex: none; }
+.cs-tele-fase { margin: 0; font-size: 40px; text-align: center; }
+.cs-pista.grande { padding: 10px 34px; border-width: 4px; border-radius: 22px; flex-wrap: nowrap; }
+.cs-pista.grande .cs-pista-t { font-size: 84px; white-space: nowrap; }
+.cs-pista.grande .cs-pista-n { font-size: 96px; }
+.cs-pista.grande small { display: none; }
+.cs-tele-gana { margin: 0; text-align: center; font: 400 72px/1.1 var(--marker); }
+.cs-tele-gana small { display: block; font: 32px system-ui, sans-serif; color: var(--muted); }
+.cs-tele-gana.gana-A { color: var(--team-a); } .cs-tele-gana.gana-B { color: var(--team-b); }
+.cs-grid.tele { flex: 1; min-height: 0; gap: 16px; grid-auto-rows: 1fr; }
+.cs-grid.tele .cs-carta { min-height: 0; border-radius: 18px; border-width: 4px; font-size: 44px; letter-spacing: 0; hyphens: none; overflow-wrap: normal; }
+.cs-grid.tele .cs-carta i { font-size: 34px; top: 4px; right: 12px; }
+.cs-grid.tele .cs-carta.ultima { box-shadow: 0 0 0 6px #fff; }
