@@ -83,6 +83,9 @@ src/
     codigo-secreto/        dos equipos y 25 palabras (Codenames); la clave solo está en los secretos de los dos jefes: la reparte
                            el móvil de uno y cada palabra tocada la destapa el móvil de un jefe
       ficha.js, palabras.js (lista propia), logica.js (reglas puras), acciones.js, index.jsx (juego y tablero), codigo.css
+    solo-una/              cooperativo de pistas (Just One); las iguales se tachan solas y la mesa revisa antes de enseñarlas.
+                           Ni la tele ni el móvil de quien adivina enseñan la palabra ni las pistas antes de tiempo
+      ficha.js, palabras.js (lista propia), logica.js (reglas puras), acciones.js, index.jsx (juego y tablero), solo-una.css
 database.rules.json        reglas de seguridad (protegen todo)
 tests/                     reglas (npm run test:rules) y recorrido completo en modo demo
 ```
@@ -197,6 +200,7 @@ python tests/partida_dune_tutorial.py http://localhost:4175/ # Dune: tutorial la
 python tests/partida_perudo.py http://localhost:4175/      # Perudo: partida a 4 con tele y Calza, otra a 3 con los dados ocultos, móviles apagados al destapar y tele sin scroll (PE_SEED=n para variar)
 python tests/partida_musiquilla.py http://localhost:4175/  # Musiquilla: a 4 con tele, robos, saltar, comprar, otro DJ, llegar tarde, equipos con un móvil, DJ fijo y tele llena a 10
 python tests/partida_codigo.py http://localhost:4175/      # Código Secreto: ronda a 4 con tele (civil, regalo, pasar, recarga del jefe), asesino y un móvil por equipo con pista en voz alta
+python tests/partida_solo_una.py http://localhost:4175/    # Solo una: 13 cartas a 4 con tele (repetidas, tachar a mano, otra palabra, darla por buena) y dos pistas cada uno a 3
 python tests/partida_dune_tele.py http://localhost:4175/    # Dune: la tele sin scroll de 960×540 a 1920×1200, con vetos, Tanque, Cono y registro largo
 ```
 
