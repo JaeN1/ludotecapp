@@ -10,7 +10,7 @@ import { enGrupo } from '../../nucleo/asientos.js';
 export const MAX_FICHAS = 5;
 export const FICHAS_INICIO = 2;
 export const PRECIO_CARTA = 3;
-export const DEFAULT_SETTINGS = { modo: 'individual', dj: 'rota', meta: 10 };
+export const DEFAULT_SETTINGS = { modo: 'individual', canciones: 'todas', dj: 'rota', meta: 10 };
 export const EQUIPOS = { equipos2: ['A', 'B'], equipos3: ['A', 'B', 'C'], equipos4: ['A', 'B', 'C', 'D'] };
 
 export const porEquipos = (s) => !!EQUIPOS[s?.cfg?.modo];

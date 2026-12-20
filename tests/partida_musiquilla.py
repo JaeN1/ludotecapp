@@ -169,14 +169,15 @@ with sync_playwright() as pw:
 
     # ---------- DJ fijo: tiene su asiento y no compite ----------
     base(tv, code, 'r.state = { phase: "lobby" };')
-    admin.select_option('[data-opt=modo]', 'individual'); admin.select_option('[data-opt=dj]', 'fijo')
+    admin.select_option('[data-opt=modo]', 'individual'); admin.select_option('[data-opt=dj]', 'fijo'); admin.select_option('[data-opt=canciones]', 'a80')
     expect(admin.locator('.seat-DJ')).to_be_visible(); expect(admin.locator('.seat-J li')).to_have_count(2)
     expect(admin.locator('[data-act=launch]')).to_be_disabled()
     admin.click('[data-sit=DJ]'); expect(admin.locator('.seat-DJ')).to_contain_text('Antonio')
     gente['Carla'] = person(ctx, 'Carla', sala); gente['Carla'].click('[data-sit=J]')
-    admin.screenshot(path=f'{SHOTS}/mq-08-sala-dj.png', full_page=True); admin.click('[data-act=launch]')
+    cabe(admin); admin.screenshot(path=f'{SHOTS}/mq-08-sala-dj.png', full_page=True); admin.click('[data-act=launch]')
     for _ in range(3):
         r, s = en('sonando'); assert r['players'][s['dj']]['name'] == 'Antonio' and len(s['orden'].split(',')) == 2
+        assert all(1980 <= MAZO[i]['anio'] <= 1989 for i in s['usadas']), 'solo años 80'; expect(tv.locator('.mq-tele-titulo')).to_contain_text('Años 80')
         J = movil(s['turno']); bien, _m = hueco(s['lineas'][s['turno']].split(','), MAZO[s['carta']]['anio'])
         J.click(f'.mq-hueco[data-hueco="{bien[0]}"]'); J.click('[data-act=colocar]'); admin.click('[data-act=destapar-si]'); en('destapada'); admin.click('[data-act=siguiente]')
     en('sonando')

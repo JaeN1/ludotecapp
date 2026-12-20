@@ -1,6 +1,7 @@
 // Ficha de Musiquilla: ordenar canciones por año. Mecánica inspirada en los juegos de mesa de líneas temporales musicales.
 // Es ligera a propósito: las pantallas y las canciones se cargan solo al entrar en una partida.
 import { DEFAULT_SETTINGS, EQUIPOS, startGame, afterPlayerLeft, lineaDe, ordenDe } from './logica.js';
+import { MAZOS } from './mazos.js';
 
 const DJ = { id: 'DJ', label: '🎧 DJ', min: 1, max: 1 };
 
@@ -32,6 +33,7 @@ export default {
     'El DJ destapa la carta. Si quien jugaba acertó, se la queda. Si falló y alguien puso su ficha en el hueco bueno, se la roba y va a su línea. Si no, se descarta. Las fichas usadas se pierden siempre.',
     'Saltar: en tu turno puedes gastar 1 ficha para que suene otra canción.',
     'Comprar: por 3 fichas te llevas una canción directa a tu línea, sin adivinar. Vale en cualquier momento, menos mientras se decide si robar.',
+    'Antes de lanzar, en «Canciones» se elige con qué se juega: todas mezcladas (lo normal), una época (años 80, años 90…) o solo en español. Con una sola década es más difícil y hay menos canciones: mejor a 5 o a 7. Si se acaban, siguen saliendo del resto.',
     'El año es el de la primera publicación de la canción, en single o en disco.',
     'El DJ cambia en cada turno. Si alguien no puede poner música, pulsa «No puedo ponerla» y no le vuelve a tocar mientras haya otro. Con la opción «Siempre el mismo», una persona hace de DJ toda la partida y no compite.',
     'Por equipos basta un móvil por equipo. Si el DJ es del vuestro, no puede daros pistas.',
@@ -42,6 +44,7 @@ export default {
     { id: 'modo', tipo: 'elegir', etiqueta: 'Se juega', valores: [
       { v: 'individual', t: 'Individual' }, { v: 'equipos2', t: '2 equipos' }, { v: 'equipos3', t: '3 equipos' }, { v: 'equipos4', t: '4 equipos' },
     ] },
+    { id: 'canciones', tipo: 'elegir', etiqueta: 'Canciones', valores: MAZOS.map((m) => ({ v: m.v, t: `${m.t} (${m.n})` })) },
     { id: 'dj', tipo: 'elegir', etiqueta: 'DJ', valores: [{ v: 'rota', t: 'Cambia en cada turno' }, { v: 'fijo', t: 'Siempre el mismo (no compite)' }] },
     { id: 'meta', tipo: 'numero', etiqueta: 'Canciones para ganar', valores: [5, 7, 10] },
   ],
