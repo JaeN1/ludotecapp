@@ -2,6 +2,7 @@
 import assert from 'assert';
 import * as L from '../src/juegos/musiquilla/logica.js';
 import { CANCIONES, cancionDe, enlaceSpotify, sacar } from '../src/juegos/musiquilla/canciones.js';
+import { MAZOS } from '../src/juegos/musiquilla/mazos.js';
 import ficha from '../src/juegos/musiquilla/ficha.js';
 import { grupos, sePuedeLanzar, recolocar } from '../src/nucleo/asientos.js';
 
@@ -24,6 +25,14 @@ for (const c of CANCIONES) {
 }
 { const u = {}; for (let i = 0; i < CANCIONES.length; i++) { const id = sacar(u); assert.ok(!u[id]); u[id] = true; } }
 assert.equal(sacar({}, CANCIONES.slice(1).map((c) => c.id)), CANCIONES[0].id, 'primero las no vistas');
+
+// Mazos por época: totales al día, solo salen las elegidas y, si se acaban, el resto sin repetir
+for (const m of MAZOS) {
+  const suyas = CANCIONES.filter(m.vale); assert.equal(m.n, suyas.length, `total de «${m.t}» en mazos.js: son ${suyas.length}`); assert.ok(m.n >= 40, m.t);
+  const u = {}; for (let i = 0; i < CANCIONES.length; i++) { const id = sacar(u, [], Math.random, m.v); assert.ok(!u[id]); assert.equal(m.vale(cancionDe(id)), i < m.n, `${m.v} ${id}`); u[id] = true; }
+}
+assert.ok(MAZOS.find((m) => m.v === 'a80').vale(CANCIONES.find((c) => c.anio === 1989)) && !MAZOS.find((m) => m.v === 'a80').vale(CANCIONES.find((c) => c.anio === 1990)));
+{ const vistas = CANCIONES.filter((c) => c.anio >= 1980 && c.anio < 1990).map((c) => c.id); assert.match(String(cancionDe(sacar({}, vistas, Math.random, 'a80')).anio), /^198/, 'aunque estén vistas, antes las de la época'); }
 
 // ---------- huecos ----------
 const A = (id) => Number(id.slice(1, 5)); // ids de prueba: «c1980», «c1980b»
@@ -121,11 +130,13 @@ r = firebase(L.colocar(s, 'u0', 1, s.mov)); d = firebase(L.destapar(r, false, r.
 assert.equal(k.orden, 'u0,u1,u2,u3,u4'); assert.equal(k.lineas.u4, 'c1977'); assert.equal(k.fichas.u4, 2); assert.equal(k.carta, 'c1999'); assert.equal(k.turno, 'u1');
 
 // ---------- partidas al azar con el mazo real ----------
+const sacarDe = sacar; const gastadas = {};
 const anio = (id) => cancionDe(id).anio; const az = (n) => Math.floor(Math.random() * n); let canciones = 0, robadas = 0;
 for (let g = 0; g < 500; g++) {
   const modo = ['individual', 'equipos2', 'equipos3', 'equipos4'][g % 4]; const dj = g % 3 ? 'rota' : 'fijo'; const letras = L.EQUIPOS[modo] || ['J'];
   const n = 4 + (g % 7); const players = mesa(n + 1, (i) => (i === n && dj === 'fijo' ? 'DJ' : letras[i % letras.length]));
-  const cfg = { modo, dj, meta: [5, 7, 10][g % 3] };
+  const mazo = MAZOS[g % MAZOS.length]; const sacar = (u) => sacarDe(u, [], Math.random, mazo.v);
+  const cfg = { modo, dj, canciones: mazo.v, meta: [5, 7, 10][g % 3] };
   let st = firebase(L.repartir(firebase(L.startGame(players, cfg)), players, sacar, anio));
   const veces = {};
   for (let paso = 0; st.phase !== 'gameEnd'; paso++) {
@@ -144,6 +155,8 @@ for (let g = 0; g < 500; g++) {
     } else st = firebase(L.siguiente(st, players, st.mov, sacar));
   }
   assert.equal(L.lineaDe(st, st.winner).length, cfg.meta);
+  if (modo === 'individual' && players.u4 && !players.u7) (gastadas[`${mazo.v}/${cfg.meta}`] ||= []).push(Object.keys(st.usadas).length);
   if (dj === 'rota' && modo === 'individual') assert.ok(Math.max(...Object.values(veces)) - Math.min(...Object.keys(players).map((u) => veces[u] || 0)) <= 2, 'el DJ se reparte');
 }
 console.log(`Musiquilla: reglas OK · ${CANCIONES.length} canciones · 500 partidas, ${canciones} canciones jugadas, ${robadas} robadas`);
+if (process.env.GASTO) for (const [k, v] of Object.entries(gastadas).sort()) console.log(k, 'media', Math.round(v.reduce((a, b) => a + b) / v.length), 'máx', Math.max(...v));

@@ -8,6 +8,7 @@ import { gestiona } from '../../nucleo/permisos.js';
 import * as L from './logica.js';
 import * as A from './acciones.js';
 import { cancionDe, enlaceSpotify } from './canciones.js';
+import { mazoDe } from './mazos.js';
 
 const PALETA = ['#ff7a5c', '#3cc9b8', '#ffd166', '#b79bff', '#7db8ff', '#8be070', '#ff9ad1', '#e0c9a6', '#5fd0ff', '#ffa94d'];
 const EQUIPO = { A: 'var(--team-a)', B: 'var(--team-b)', C: 'var(--team-c)', D: 'var(--team-d)' };
@@ -380,7 +381,7 @@ function Tele({ room, code }) {
   const [titulo, texto] = fin ? [`¡Gana ${equipos ? 'el ' : ''}${nombreDe(s, room, s.winner)}!`, `${L.metaDe(s)} canciones en su línea`]
     : s.phase === 'destapada' ? [`${c.anio} · ${c.titulo}`, `${c.artista}. ${frase(s, room)}.${s.result.suma ? ` ${q} gana 1 ficha por saberse la canción.` : ''}`]
     : s.phase === 'robos' ? [`¿Se equivoca ${q}?`, faltan.length ? `Pueden robar: ${faltan.map((b) => nombreDe(s, room, b)).join(', ')}` : `${persona(room, s.dj)} va a destapar la carta`]
-    : s.phase === 'sonando' ? [`Juega ${q}`, '¿En qué hueco va la canción que suena?'] : ['Sacando una canción…', ''];
+    : s.phase === 'sonando' ? [`Juega ${q}`, `${s.cfg?.canciones && s.cfg.canciones !== 'todas' ? `${mazoDe(s.cfg.canciones).t}. ` : ''}¿En qué hueco va la canción que suena?`] : ['Sacando una canción…', ''];
   return (
     <Lienzo class={`mq-tele fase-${s.phase}`}>
       <header>
