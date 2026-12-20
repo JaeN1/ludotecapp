@@ -14,7 +14,6 @@ import unanimo from './unanimo/ficha.js';
 import perudo from './perudo/ficha.js';
 import musiquilla from './musiquilla/ficha.js';
 import codigoSecreto from './codigo-secreto/ficha.js';
-
 import soloUna from './solo-una/ficha.js';
 export const FICHAS = [triangulacion, artistaFalso, wavelength, seasOfStrife, theMind, secretHitler, skullKing, preyAnotherDay, schadenfreude, dune, smart10, unanimo, perudo, musiquilla, codigoSecreto, soloUna];
 
