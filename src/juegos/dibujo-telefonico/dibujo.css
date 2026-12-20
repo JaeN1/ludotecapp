@@ -1,0 +1,68 @@
+/* ================= Dibujo telefónico ================= */
+.dt { --dt: #7cc46b; }
+.dt-cab { text-align: center; }
+.dt-cab h1 { font-family: var(--marker); font-weight: 400; font-size: 2rem; margin: 0; line-height: 1.15; }
+.dt-espera { font-size: 1.1rem; margin: 8px 0; }
+.dt-van { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.dt-van li { background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 5px 10px; }
+.dt-van li.ok { border-color: var(--good); color: var(--good); }
+.dt-van li.off { opacity: .5; }
+.dt-van em { font-style: normal; color: var(--muted); }
+
+.dt-elegir { display: grid; gap: 10px; justify-items: stretch; text-align: center; }
+.dt-opciones { display: grid; gap: 8px; }
+.dt-opcion { padding: 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg-2); color: var(--text);
+  font: 400 1.5rem var(--marker); cursor: pointer; }
+.dt-opcion.on { border-color: var(--dt); background: color-mix(in srgb, var(--dt) 25%, var(--bg-2)); }
+
+.dt-paso { display: grid; gap: 10px; }
+.dt-consigna { display: grid; justify-items: center; gap: 2px; }
+.dt-texto { font-family: var(--marker); font-size: 1.8rem; line-height: 1.15; text-align: center; overflow-wrap: anywhere; color: var(--dt); }
+.dt-dibujo { width: 100%; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #fffdf6; box-shadow: inset 0 0 0 1px #0002; }
+.dt-dibujo canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.dt-activo { box-shadow: 0 0 0 3px var(--dt); }
+.dt-pizarra { display: grid; gap: 8px; }
+.dt-herramientas { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.dt-herr { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text); font: inherit; font-size: .9rem; cursor: pointer; }
+.dt-herr.on { background: var(--dt); border-color: var(--dt); color: var(--ink); font-weight: 700; }
+.dt-herr:disabled { opacity: .4; }
+.dt-respuesta { display: grid; gap: 4px; }
+.dt-respuesta span { font-weight: 700; }
+.dt-respuesta input { font-size: 1.2rem; }
+
+.dt-nav { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+.dt-hoja { margin: 0; display: grid; gap: 4px; justify-items: center; }
+.dt-hoja-cont { width: 100%; display: grid; place-items: center; }
+.dt-hoja figcaption { color: var(--muted); font-size: .9rem; }
+.dt-hoja.t-palabra .dt-texto { color: var(--accent); }
+.dt-blanco { width: 100%; padding: 24px 0; text-align: center; color: var(--muted); border: 2px dashed var(--line); border-radius: 12px; }
+.dt-tira { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.dt-tira .dt-texto { font-size: 1.2rem; }
+.dt-resumen { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dt-resumen li { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+.dt-resumen small { color: var(--muted); grid-column: 1 / -1; }
+.dt-resumen li b:first-of-type { color: var(--accent); }
+.dt-resumen span { color: var(--muted); }
+
+/* Tele: 1920 × 1080 fijos */
+.dt-tele { padding: 40px 56px; display: flex; flex-direction: column; gap: 28px; font-size: 28px; }
+.dt-tele .label { font-size: 24px; }
+.dt-tele-cab { display: flex; justify-content: space-between; align-items: center; gap: 32px; height: 140px; flex: none; }
+.dt-tele-cab h1 { margin: 0; font: 400 80px/1.1 var(--marker); }
+.dt-tele-sala { text-align: right; }
+.dt-tele-sala b { display: block; font: 700 40px ui-monospace, Menlo, monospace; letter-spacing: .08em; }
+.dt-tele-centro { flex: 1; display: flex; align-items: center; justify-content: center; }
+.dt-tele .dt-van { gap: 24px; max-width: 1600px; }
+.dt-tele .dt-van li { font-size: 48px; padding: 14px 32px; border-radius: 20px; }
+.dt-tele-tira { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 24px; align-content: center; }
+.dt-hoja.tele { min-height: 0; grid-template-rows: minmax(0, 1fr) auto; align-content: center; padding: 10px; border-radius: 20px; border: 3px solid transparent; }
+.dt-hoja.tele.actual { border-color: var(--dt); background: color-mix(in srgb, var(--dt) 12%, transparent); }
+.dt-hoja.tele .dt-hoja-cont { height: 100%; min-height: 0; container-type: size; }
+/* El dibujo, cuadrado y lo más grande que quepa en su hueco */
+.dt-hoja.tele .dt-dibujo { width: 100cqmin; height: 100cqmin; }
+.dt-hoja.tele .dt-texto { font-size: 54px; align-self: center; }
+.dt-hoja.tele figcaption { font-size: 26px; }
+.dt-hoja.tele .dt-blanco { font-size: 32px; }
+.dt-resumen.tele { flex: 1; min-height: 0; grid-template-columns: repeat(2, 1fr); align-content: center; gap: 18px 32px; }
+.dt-resumen.tele li { font-size: 40px; padding: 14px 24px; border-radius: 18px; }
+.dt-resumen.tele small { font-size: 24px; }
