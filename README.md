@@ -80,6 +80,9 @@ src/
     musiquilla/            ordenar canciones por año; el DJ del turno las abre en Spotify con un enlace normal (sin API),
                            en su móvil o en un «aparato de la música» conectado como pantalla. Uso privado
       ficha.js (`soloAdmin`), logica.js (reglas puras), acciones.js, canciones.js (300: una línea por canción), mazos.js (épocas y en español), index.jsx (juego y tablero)
+    dibujo-telefonico/     el teléfono escacharrado dibujando (Telestrations); todos a la vez, cada uno en un cuaderno, y galería
+                           al final. Las páginas van en jugadas/{sala}/dt/{autor} (regla propia: cada uno escribe solo las suyas)
+      ficha.js, palabras.js (lista propia), logica.js (reglas puras y reparto de páginas), acciones.js, Pizarra.jsx (dibujar con el dedo), index.jsx (juego y tablero)
 database.rules.json        reglas de seguridad (protegen todo)
 tests/                     reglas (npm run test:rules) y recorrido completo en modo demo
 ```
@@ -193,6 +196,7 @@ python tests/partida_dune_mesa.py http://localhost:4175/   # Dune: 4 personas co
 python tests/partida_dune_tutorial.py http://localhost:4175/ # Dune: tutorial lanzado por el admin; cada paso cabe en una tele de 960×540 (TUT_CAPTURAS=1 guarda la tele y el móvil de cada paso)
 python tests/partida_perudo.py http://localhost:4175/      # Perudo: partida a 4 con tele y Calza, otra a 3 con los dados ocultos, móviles apagados al destapar y tele sin scroll (PE_SEED=n para variar)
 python tests/partida_musiquilla.py http://localhost:4175/  # Musiquilla: a 4 con tele, robos, saltar, comprar, otro DJ, llegar tarde, equipos con un móvil, DJ fijo y tele llena a 10
+python tests/partida_dibujo.py http://localhost:4175/      # Dibujo telefónico: a 4 con tele (deshacer, recarga con borrador, página en blanco, galería entera) y reparto a 5
 python tests/partida_dune_tele.py http://localhost:4175/    # Dune: la tele sin scroll de 960×540 a 1920×1200, con vetos, Tanque, Cono y registro largo
 ```
 

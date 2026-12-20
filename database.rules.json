@@ -130,6 +130,14 @@
           ".write": "auth != null && root.child('rooms/' + $code + '/state/turn').val() === auth.uid",
           ".validate": "newData.isString() && newData.val().length <= 8000"
         },
+        "dt": {
+          "$uid": {
+            "$p": {
+              ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $code + '/players/' + auth.uid).exists()",
+              ".validate": "newData.isString() && newData.val().length <= 40000 && $p.matches(/^[a-z0-9]+-[0-9]+$/)"
+            }
+          }
+        },
         "$key": {
           "$n": {
             ".write": "auth != null && root.child('rooms/' + $code + '/state/turn').val() === auth.uid && !data.exists()",

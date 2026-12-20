@@ -156,6 +156,17 @@ ok(af_('beto').read(`/jugadas/${AF}`), 'todos ven el cuadro');
 ok(af_('zoe').write(`/jugadas/${AF}`, null), 'un socio borra los trazos al cerrar la sala');
 no(af_('beto').write(`/jugadas/${AF}`, null), 'un jugador no borra el cuadro');
 
+// Dibujo telefónico: cada jugador escribe sus páginas a la vez que los demás (sin turno), solo las suyas
+ok(af_('beto').write(`/jugadas/${AF}/dt/beto/g1x2-3`, '0abcd|1efgh'), 'un jugador entrega su página');
+ok(af_('beto').write(`/jugadas/${AF}/dt/beto/g1x2-3`, '0abcd'), 'y la puede volver a enviar (reintento)');
+ok(af_('dani').write(`/jugadas/${AF}/dt/dani/g1x2-3`, 'Un gato'), 'otro a la vez, sin turno');
+no(af_('beto').write(`/jugadas/${AF}/dt/carla/g1x2-3`, '0abcd'), 'nadie escribe páginas de otro');
+no(af_('zoe').write(`/jugadas/${AF}/dt/zoe/g1x2-3`, '0abcd'), 'quien no está sentado no escribe');
+no(af_('beto').write(`/jugadas/${AF}/dt/beto/g1x2-3`, 'x'.repeat(40001)), 'página demasiado larga');
+no(af_('beto').write(`/jugadas/${AF}/dt/beto/G1/x`, '0abcd'), 'clave de página inválida');
+no(af_('beto').write(`/jugadas/${AF}/dt/beto/g1x2-3`, 42), 'una página es texto');
+ok(af_('carla').read(`/jugadas/${AF}/dt`), 'todos ven los cuadernos (galería)');
+
 // Wavelength: el dial compartido se escribe como hijo de state; el objetivo, en el secreto del Psíquico
 ok(as('ana').write(`/rooms/${CODE}/state/dial`, 42.5), 'un jugador mueve el dial compartido');
 no(as('carla').write(`/rooms/${CODE}/state/dial`, 42.5), 'quien no está sentado no mueve el dial');
