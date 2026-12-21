@@ -148,10 +148,10 @@ button.lo-encargo:focus-visible { outline: 2px solid #fff; }
 .lo-tele-carga { display: grid; grid-template-columns: repeat(8, 1fr); gap: 14px; }
 .lo-tele-carga > * { border-radius: 14px !important; height: 100%; }
 .lo-tele .lo-hueco { border-width: 3px; }
-.lo-tele-fin { grid-column: 1 / -1; grid-row: 2 / -1; display: grid; justify-items: center; align-content: center; gap: 18px; text-align: center; color: #b9d3da; }
+.lo-tele-fin { grid-column: 1 / -1; grid-row: 2 / -1; display: grid; justify-items: center; align-content: center; gap: 14px; text-align: center; color: #b9d3da; }
 .lo-tele-fin h1 { margin: 0; font-family: var(--marker); font-weight: 400; font-size: 108px; line-height: 1.1; color: var(--accent); }
 .lo-tele .lo-resumen { width: 1360px; margin: 0; font-size: 40px; color: #fff; }
-.lo-tele .lo-resumen th, .lo-tele .lo-resumen td { padding: 14px 20px; border-top-width: 2px; }
+.lo-tele .lo-resumen th, .lo-tele .lo-resumen td { padding: 10px 20px; border-top-width: 2px; }
 .lo-tele .lo-resumen tbody th { font-size: 36px; color: #b9d3da; }
 .lo-tele .lo-resumen b { font-size: 66px; line-height: 1; }
 .lo-tele .lo-resumen .lo-fila { font-size: 48px; flex-wrap: nowrap; }
