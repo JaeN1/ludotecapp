@@ -2,6 +2,7 @@
 // Para añadir una, basta una línea del tipo que toque (siempre 10 respuestas; el id no se repite ni se cambia):
 //   V verdadero/falso: [verdaderas], [falsas]          O orden: las 10, de la 1.ª a la 10.ª
 //   N número, S siglo, D década, C color: 'texto|valor'   A abierta: 'texto|respuesta|otra forma válida|…'
+// Las de número y las abiertas se dicen en voz alta y las juzga la mesa; las otras formas válidas se enseñan al destapar.
 // Las respuestas se barajan solas (siempre igual para todos los móviles).
 
 export const TIPOS = {
@@ -212,4 +213,10 @@ export function elegir(usadas, vistas = [], anterior = null, azar = Math.random)
   const otro = l.filter((p) => p.tipo !== preguntaDe(anterior)?.tipo);
   if (otro.length) l = otro;
   return l[Math.floor(azar() * l.length)].id;
+}
+
+// Otras respuestas válidas de una abierta, sin las que solo acortan o alargan la principal («Picasso», «Pablo Picasso»)
+export function tambienVale(r) {
+  const n = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return (r.alt || []).filter((a) => !n(a).includes(n(r.v)) && !n(r.v).includes(n(a)));
 }

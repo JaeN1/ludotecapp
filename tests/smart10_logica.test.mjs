@@ -1,7 +1,7 @@
 // Smart10: reglas, corrección de respuestas y mazo. Ejecutar con: npm run test:logica
 import assert from 'assert';
 import * as L from '../src/juegos/smart10/logica.js';
-import { PREGUNTAS, TIPOS, COLORES, opcionesDe, preguntaDe, textoValor, elegir } from '../src/juegos/smart10/preguntas.js';
+import { PREGUNTAS, TIPOS, COLORES, opcionesDe, preguntaDe, tambienVale, textoValor, elegir } from '../src/juegos/smart10/preguntas.js';
 import ficha from '../src/juegos/smart10/ficha.js';
 import { grupos, recolocar, sePuedeLanzar } from '../src/nucleo/asientos.js';
 
@@ -30,29 +30,15 @@ for (const p of PREGUNTAS) {
     if (p.tipo === 'color') assert.ok(COLORES[r.v]);
     if (p.tipo !== 'vf') assert.ok(L.acierta(p, i, r.v), `${p.id}: ${r.t}`);
     else assert.equal(L.acierta(p, i, true), r.v);
-    for (const a of r.alt || []) assert.ok(L.acierta(p, i, a), `${p.id}: ${a}`);
-    // La respuesta de otra casilla nunca vale por errata
-    if (p.tipo === 'abierta') for (const [j, o] of p.respuestas.entries()) {
-      const misma = [r.v, ...r.alt].some((x) => [o.v, ...o.alt].includes(x));
-      if (j !== i && !misma) assert.ok(!L.acierta(p, i, o.v), `${p.id}: ${o.v} no vale para ${r.t}`);
-    }
     assert.ok(textoValor(p, r.v));
   }
   if (p.tipo === 'vf') { const n = p.respuestas.filter((r) => r.v).length; assert.ok(n >= 3 && n <= 8, `${p.id}: ${n} verdaderas`); }
   if (p.tipo === 'orden') assert.deepEqual(p.respuestas.map((r) => r.v).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 }
-const pos = (id, t) => { const i = preguntaDe(id).respuestas.findIndex((r) => r.t === t); assert.ok(i >= 0, t); return i; };
-const vale = (id, t, v) => L.acierta(preguntaDe(id), pos(id, t), v);
 
-// ---------- corrección ----------
-assert.ok(vale('pintores', 'El jardín de las delicias', 'bosco'));
-assert.ok(vale('directores', 'Volver', 'ALMODOVAR'));
-assert.ok(vale('actores', 'Terminator (1984)', 'Schwarzeneger'), 'una errata');
-assert.ok(!vale('capital-de', 'Perú', 'Roma'));
-assert.ok(!vale('capital-de', 'Perú', ''));
-assert.ok(vale('simbolos', 'Sn', 'estano'));
-assert.ok(!vale('monedas', 'Japón', 'yuan'), 'la respuesta de otra casilla no es una errata');
-assert.ok(vale('calculo', '2 elevado a 10', '1.024') && !vale('calculo', '2 elevado a 10', '1023') && !vale('calculo', '7 × 8', ''));
+// ---------- otras respuestas válidas ----------
+assert.deepEqual(tambienVale({ v: 'Pablo Picasso', alt: ['Picasso'] }), []);
+assert.deepEqual(tambienVale({ v: 'Ternero', alt: ['Becerro'] }), ['Becerro']);
 
 // ---------- una pregunta paso a paso (3 jugadores) ----------
 const V = preguntaDe('capitales');
@@ -100,26 +86,45 @@ s = { ...nueva(2, { modo: 'individual', meta: 15 }), puntos: { u0: 14, u1: 14 } 
 s = di(s, si[0]); s = di(s, si[1]); s = pasa(s); s = di(s, si[2]); s = pasa(s);
 assert.equal(s.phase, 'gameEnd'); assert.equal(s.winner, 'u1');
 
-// ---------- dar por buena ----------
+// ---------- en voz alta: destapar, juzgar y corregir ----------
 const Ab = preguntaDe('refranes');
 const abre = (n) => firebase(L.ponerPregunta(firebase(L.startGame(mesa(n), IND, () => 0)), 'refranes'));
-const dice = (x, i, v) => firebase(L.responder(x, Ab, { b: x.turno, uid: x.turno, i, valor: v, mov: x.mov }));
-s = abre(2); s = dice(s, 0, Ab.respuestas[0].v); s = dice(s, 1, Ab.respuestas[1].v);
-s = dice(s, 2, 'xxxxxxxx');
+const destapa = (x, i) => firebase(L.destapar(x, Ab, { b: x.turno, uid: x.turno, i, mov: x.mov }));
+const dice = (x, i, ok) => { const y = destapa(x, i); return firebase(L.juzgar(y, ok, y.mov)); };
+s = abre(2);
+assert.equal(L.responder(s, Ab, { b: 'u0', uid: 'u0', i: 0, valor: Ab.respuestas[0].v, mov: s.mov }), undefined, 'no se escribe');
+assert.equal(L.juzgar(s, true, s.mov), undefined, 'nada que juzgar');
+assert.equal(L.destapar(nueva(), V, { b: 'u0', uid: 'u0', i: 0, mov: nueva().mov }), undefined, 'las demás no se dicen');
+let d = destapa(s, 0);
+assert.equal(d.turno, 'u0'); assert.deepEqual(d.voz, { b: 'u0', i: 0, uid: 'u0' });
+assert.equal(L.pasar(d, 'u0', d.mov), undefined, 'con la respuesta vista no se puede pasar');
+assert.equal(L.destapar(d, Ab, { b: 'u0', uid: 'u0', i: 1, mov: d.mov }), undefined, 'ni destapar otra');
+const jz = firebase(L.juzgar(d, true, d.mov));
+assert.equal(jz.voz, undefined); assert.equal(jz.turno, 'u1'); assert.equal(L.juzgar(jz, false, d.mov), undefined, 'vale el primero');
+s = dice(dice(dice(s, 0, true), 1, true), 2, false);
 assert.equal(L.ganadas(s, 'u0'), 0); assert.equal(s.turno, 'u1');
-let b = firebase(L.darPorBuena(s, Ab, s.mov));
+let b = firebase(L.corregir(s, Ab, s.mov));
 assert.equal(L.ganadas(b, 'u0'), 2); assert.equal(b.turno, 'u1'); assert.equal(L.activos(b).length, 2);
-assert.equal(L.darPorBuena(b, Ab, b.mov), undefined, 'no se puede dos veces');
+b = firebase(L.corregir(b, Ab, b.mov)); assert.equal(L.ganadas(b, 'u0'), 0, 'y se puede volver atrás');
 s = pasa(s); assert.equal(s.phase, 'fin');
-assert.equal(L.darPorBuena(s, Ab, s.mov), undefined, 'lo último ya es un pase');
-s = abre(2); s = dice(s, 0, Ab.respuestas[0].v); s = pasa(s); s = dice(s, 2, 'xxxxxxxx');
+assert.equal(L.corregir(s, Ab, s.mov), undefined, 'lo último ya es un pase');
+s = abre(2); s = dice(s, 0, true); s = pasa(s); s = dice(s, 2, false);
 assert.equal(s.phase, 'fin'); assert.equal(s.puntos.u0, 0);
-b = firebase(L.darPorBuena(s, Ab, s.mov)); assert.equal(b.phase, 'fin'); assert.equal(b.puntos.u0, 2, 'se rehace la cuenta');
+b = firebase(L.corregir(s, Ab, s.mov)); assert.equal(b.phase, 'fin'); assert.equal(b.puntos.u0, 2, 'se rehace la cuenta');
+s = dice(pasa(dice(abre(2), 0, true)), 1, true); // solo queda u0, y su última en realidad era un fallo
+b = firebase(L.corregir(s, Ab, s.mov)); assert.equal(b.phase, 'fin'); assert.equal(b.puntos.u0, 0);
+// Una partida ganada por error se deshace
+s = pasa(dice({ ...abre(2), cfg: { modo: 'individual', meta: 15 }, puntos: { u0: 3, u1: 3 } }, 0, true)); s = { ...s, puntos: { u0: 14, u1: 3 }, abiertas: Object.fromEntries(Array.from({ length: 9 }, (_, i) => ['r' + i, { b: 'u1', ok: false }])) };
+s = dice(s, 9, true); assert.equal(s.phase, 'gameEnd'); assert.equal(s.winner, 'u0');
+b = firebase(L.corregir(s, Ab, s.mov)); assert.equal(b.phase, 'fin'); assert.equal(b.winner, undefined); assert.equal(b.puntos.u0, 14);
 
 // ---------- salir y llegar tarde ----------
 const sin = (n, u) => { const p = mesa(n); delete p[u]; return p; };
 s = nueva(3); let f = firebase(L.afterPlayerLeft(s, sin(3, 'u0'), 'u0'));
 assert.equal(f.turno, 'u1'); assert.equal(f.orden, 'u1,u2');
+s = destapa(abre(3), 0); f = firebase(L.afterPlayerLeft(s, sin(3, 'u0'), 'u0'));
+assert.equal(f.voz, undefined, 'se va sin que lo juzguen'); assert.equal(f.turno, 'u1'); assert.ok(L.abierta(f, 0));
+f = firebase(L.afterPlayerLeft(s, sin(3, 'u2'), 'u2')); assert.equal(f.voz.b, 'u0'); assert.ok(L.juzgar(f, true, f.mov));
 s = pasa(pasa(nueva(3))); f = firebase(L.afterPlayerLeft(s, sin(3, 'u2'), 'u2')); assert.equal(f.phase, 'fin', 'se va el único que quedaba');
 assert.deepEqual(L.afterPlayerLeft(nueva(2), sin(2, 'u1'), 'u1'), { phase: 'lobby' });
 f = firebase(L.cambiarPregunta(di(nueva(3), si[0]))); assert.equal(f.ronda, 1); assert.equal(f.turno, 'u0'); assert.equal(f.abiertas, undefined); assert.ok(f.usadas.capitales);
@@ -155,7 +160,10 @@ for (let k = 0; k < 400; k++) {
     const libres = p.respuestas.map((_, i) => i).filter((i) => !L.abierta(st, i));
     const i = libres[Math.floor(Math.random() * libres.length)];
     const sabe = p.tipo !== 'vf' || p.respuestas[i].v;
-    st = Math.random() < 0.25 ? firebase(L.pasar(st, st.turno, st.mov))
+    if (st.voz) { st = firebase(L.juzgar(st, Math.random() < 0.8, st.mov)); }
+    else if (L.enVozAlta(p) && Math.random() < 0.75) st = firebase(L.destapar(st, p, { b: st.turno, uid: 'u0', i, mov: st.mov }));
+    else if (L.enVozAlta(p)) st = firebase(L.pasar(st, st.turno, st.mov));
+    else st = Math.random() < 0.25 ? firebase(L.pasar(st, st.turno, st.mov))
       : firebase(L.responder(st, p, { b: st.turno, uid: 'u0', i, valor: Math.random() < 0.8 && sabe ? p.respuestas[i].v : p.tipo === 'vf' ? true : 'nada', mov: st.mov }));
     if (st.phase !== 'ronda') assert.equal(Object.values(st.puntos).reduce((a, c) => a + c, 0), total + Object.values(st.result.suma).reduce((a, c) => a + c, 0));
   }
