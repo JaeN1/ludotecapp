@@ -97,12 +97,12 @@ export function Modal({ onClose, children }) {
 }
 
 // Botón que pide una segunda pulsación para confirmar (acciones destructivas)
-export function BotonConfirmar({ class: cls = 'btn btn-small', label, confirm, onConfirm, disabled }) {
+export function BotonConfirmar({ class: cls = 'btn btn-small', label, confirm, onConfirm, disabled, act }) {
   const [armed, setArmed] = useState(false);
   const t = useRef(null);
   useEffect(() => () => clearTimeout(t.current), []);
   return (
-    <button class={`${cls}${armed ? ' danger' : ''}`} disabled={disabled}
+    <button class={`${cls}${armed ? ' danger' : ''}`} disabled={disabled} data-act={act}
       onClick={() => {
         if (armed) { clearTimeout(t.current); setArmed(false); onConfirm(); return; }
         setArmed(true); t.current = setTimeout(() => setArmed(false), 4000);

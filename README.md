@@ -27,6 +27,9 @@ sala como pantalla pendiente; el admin la **activa**. También puede convertir e
 dispositivo sentado (botón 📺). Una pantalla no juega: en la espera muestra el código, el QR y los
 asientos en grande, y durante la partida el **tablero público** del juego (en Triangulación, las
 pistas destapadas, los intentos y el marcador; nunca las pistas ocultas).
+El modo pantalla no tiene cabecera, así que siempre enseña «✕ Salir» (pide confirmar): deja de ser pantalla y vuelve
+a LudotecAPP, o al código si es una tele. Un invitado vuelve solo a su pantalla al abrir la web; una cuenta no, porque
+usa el mismo uid en todos sus aparatos (`pantallaPropia` en `nucleo/salas.js`).
 El admin también puede **expulsar** jugadores, **cerrar salas** (una a una o las vacías) y preparar
 **otra partida** en la misma sala.
 
@@ -187,6 +190,7 @@ python tests/partida_viva_voz.py http://localhost:4175/     # modo «A viva voz�
 python tests/partida_pantalla.py http://localhost:4175/     # pantallas (tele / tablet)
 python tests/partida_usuarios.py http://localhost:4175/     # roles: altas, permisos por sala, desactivar y cambiar contraseña
 python tests/partida_tele.py http://localhost:4175/         # tele con código de 4 letras (#/tv) y vuelta al inicio al cerrar la sala
+python tests/partida_salir_pantalla.py http://localhost:4175/   # salir del modo pantalla; una cuenta no se queda atrapada en él
 python tests/partida_artista.py http://localhost:4175/      # Artista falso: 2 rondas con Maestro y una sin él
 python tests/partida_complice.py http://localhost:4175/     # Artista falso, variante «El cómplice»
 python tests/partida_wavelength.py http://localhost:4175/   # Wavelength: 2 contra 2 con tele

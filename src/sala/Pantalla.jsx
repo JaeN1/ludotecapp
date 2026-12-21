@@ -4,8 +4,8 @@ import { useSinReposo } from '../nucleo/sinReposo.js';
 import QRCode from 'qrcode';
 import { cargarTablero, fichaDe } from '../juegos/catalogo.js';
 import { enGrupo, grupos } from '../nucleo/asientos.js';
-import { pedirPantalla, phaseOf } from '../nucleo/salas.js';
-import { Mensaje } from '../nucleo/ui.jsx';
+import { pedirPantalla, phaseOf, quitarPantalla } from '../nucleo/salas.js';
+import { BotonConfirmar, BotonPantallaCompleta, Mensaje } from '../nucleo/ui.jsx';
 
 export function Pantalla({ net, code, tele, rooms, name, loaded }) {
   const room = rooms?.[code];
@@ -31,24 +31,40 @@ export function Pantalla({ net, code, tele, rooms, name, loaded }) {
   useEffect(() => { if (ficha) cargarTablero(ficha.id).then((T) => setTablero({ id: ficha.id, T })); }, [ficha?.id]);
   useEffect(() => { QRCode.toDataURL(link, { margin: 1, width: 360, color: { dark: '#1d1b2e', light: '#ffffff' } }).then(setQr).catch(() => {}); }, [link]);
 
-  if (!loaded) return <Mensaje text="Cargando sala…" />;
-  if (!room?.host) return <Fuera tele={tele} title="Sala cerrada" text={`La sala ${code} no existe o la han cerrado.`} />;
-  if (removed && room?.screens !== undefined && !screen) return <Fuera tele={tele} title="Pantalla retirada" text="El organizador ha quitado esta pantalla de la sala." />;
-  if (!screen) return <Mensaje text="Registrando pantalla…" />;
+  // El modo pantalla no tiene cabecera: siempre tiene que haber una forma de salir.
+  // Deja de ser pantalla y vuelve a LudotecAPP (o al código, si es una tele que llegó desde #/tv)
+  const salir = () => {
+    if (screen) quitarPantalla(net, code, net.uid).catch((e) => console.warn('[pantalla] salir', e));
+    location.hash = tele ? '#/tv' : '#/';
+  };
+  const con = (vista, puedeSalir = true) => (
+    <>
+      {vista}
+      <div class="flotantes">
+        {puedeSalir && <BotonConfirmar class="fs-btn flotante salir-pantalla" act="salir-pantalla" label="✕ Salir" confirm="¿Dejar de ser pantalla?" onConfirm={salir} />}
+        <BotonPantallaCompleta flotante />
+      </div>
+    </>
+  );
+
+  if (!loaded) return con(<Mensaje text="Cargando sala…" />);
+  if (!room?.host) return con(<Fuera tele={tele} title="Sala cerrada" text={`La sala ${code} no existe o la han cerrado.`} />, false);
+  if (removed && room?.screens !== undefined && !screen) return con(<Fuera tele={tele} title="Pantalla retirada" text="El organizador ha quitado esta pantalla de la sala." />, false);
+  if (!screen) return con(<Mensaje text="Registrando pantalla…" />);
   if (!screen.approved) {
-    return (
+    return con(
       <main class="screen center">
         <h1>Pantalla «{screen.name}»</h1>
         <p class="hint">Esperando a que el organizador active esta pantalla en la sala <b>{code}</b>.</p>
         <p class="hint">Desde LudotecAPP o la sala: «Pantallas» → «Activar».</p>
-      </main>
+      </main>,
     );
   }
 
   const phase = phaseOf(room);
   if (phase === 'lobby' || Tablero?.id !== ficha.id || !Tablero.T) {
     // Sala de espera: código, QR y quién está sentado, en grande
-    return (
+    return con(
       <main class="board board-lobby" style={{ '--game': ficha.color }}>
         <div class="board-join">
           <div>
@@ -67,10 +83,10 @@ export function Pantalla({ net, code, tele, rooms, name, loaded }) {
           ))}
         </div>
         {phase !== 'lobby' && <p class="hint center">Partida en curso.</p>}
-      </main>
+      </main>,
     );
   }
-  return <Tablero.T room={room} ficha={ficha} net={net} code={code} />;
+  return con(<Tablero.T room={room} ficha={ficha} net={net} code={code} />);
 }
 
 // La sala ya no existe o han quitado esta pantalla. Si llegó desde #/tv, vuelve allí con un código nuevo
