@@ -92,6 +92,9 @@ src/
     dibujo-telefonico/     el teléfono escacharrado dibujando (Telestrations); todos a la vez, cada uno en un cuaderno, y galería
                            al final. Las páginas van en jugadas/{sala}/dt/{autor} (regla propia: cada uno escribe solo las suyas)
       ficha.js, palabras.js (lista propia), logica.js (reglas puras y reparto de páginas), acciones.js, Pizarra.jsx (dibujar con el dedo), index.jsx (juego y tablero)
+    lonja/                 juego propio para dos: comprar con hielo en una cinta, cambiar y vender antes de que bajen los precios;
+                           todo va en `state` (cada jugada, una transacción), así no depende del móvil del otro
+      ficha.js, logica.js (reglas puras), acciones.js, piezas.jsx (dibujos propios), index.jsx (juego y tablero), lonja.css, portada.jpg
 database.rules.json        reglas de seguridad (protegen todo)
 tests/                     reglas (npm run test:rules) y recorrido completo en modo demo
 ```
@@ -209,6 +212,7 @@ python tests/partida_musiquilla.py http://localhost:4175/  # Musiquilla: a 4 con
 python tests/partida_codigo.py http://localhost:4175/      # Código Secreto: ronda a 4 con tele (civil, regalo, pasar, recarga del jefe), asesino y un móvil por equipo con pista en voz alta
 python tests/partida_solo_una.py http://localhost:4175/    # Solo una: 13 cartas a 4 con tele (repetidas, tachar a mano, otra palabra, darla por buena) y dos pistas cada uno a 3
 python tests/partida_dibujo.py http://localhost:4175/      # Dibujo telefónico: a 4 con tele (deshacer, recarga con borrador, página en blanco, galería entera) y reparto a 5
+python tests/partida_lonja.py http://localhost:4175/       # Lonja: partida entera a dos con tele, lo del rival oculto y visible, y empezar de nuevo la jornada (LO_SEED=n para variar)
 python tests/partida_dune_tele.py http://localhost:4175/    # Dune: la tele sin scroll de 960×540 a 1920×1200, con vetos, Tanque, Cono y registro largo
 ```
 

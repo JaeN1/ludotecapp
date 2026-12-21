@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:rules": "node tests/reglas.test.cjs",
-    "test:logica": "node tests/triangulacion_logica.test.mjs && node tests/artista_logica.test.mjs && node tests/wavelength_logica.test.mjs && node tests/seas_logica.test.mjs && node tests/mind_logica.test.mjs && node tests/secret_logica.test.mjs && node tests/skull_logica.test.mjs && node tests/prey_logica.test.mjs && node tests/schaden_logica.test.mjs && node tests/dune_logica.test.mjs && node tests/smart10_logica.test.mjs && node tests/unanimo_logica.test.mjs && node tests/perudo_logica.test.mjs && node tests/musiquilla_logica.test.mjs && node tests/codigo_logica.test.mjs && node tests/solo_una_logica.test.mjs && node tests/dibujo_logica.test.mjs && node tests/salas_logica.test.mjs"
+    "test:logica": "node tests/triangulacion_logica.test.mjs && node tests/artista_logica.test.mjs && node tests/wavelength_logica.test.mjs && node tests/seas_logica.test.mjs && node tests/mind_logica.test.mjs && node tests/secret_logica.test.mjs && node tests/skull_logica.test.mjs && node tests/prey_logica.test.mjs && node tests/schaden_logica.test.mjs && node tests/dune_logica.test.mjs && node tests/smart10_logica.test.mjs && node tests/unanimo_logica.test.mjs && node tests/perudo_logica.test.mjs && node tests/musiquilla_logica.test.mjs && node tests/codigo_logica.test.mjs && node tests/solo_una_logica.test.mjs && node tests/dibujo_logica.test.mjs && node tests/lonja_logica.test.mjs && node tests/salas_logica.test.mjs"
   },
   "dependencies": {
     "@fontsource/fraunces": "^5.3.0",

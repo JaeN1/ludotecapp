@@ -16,7 +16,8 @@ import musiquilla from './musiquilla/ficha.js';
 import codigoSecreto from './codigo-secreto/ficha.js';
 import soloUna from './solo-una/ficha.js';
 import dibujoTelefonico from './dibujo-telefonico/ficha.js';
-export const FICHAS = [triangulacion, artistaFalso, wavelength, seasOfStrife, theMind, secretHitler, skullKing, preyAnotherDay, schadenfreude, dune, smart10, unanimo, perudo, musiquilla, codigoSecreto, soloUna, dibujoTelefonico];
+import lonja from './lonja/ficha.js';
+export const FICHAS = [triangulacion, artistaFalso, wavelength, seasOfStrife, theMind, secretHitler, skullKing, preyAnotherDay, schadenfreude, dune, smart10, unanimo, perudo, musiquilla, codigoSecreto, soloUna, dibujoTelefonico, lonja];
 
 // Juegos que puede abrir quien tiene ese rol: los de `soloAdmin` (p. ej. Musiquilla, de uso privado) solo los ven owner y admins.
 // A sus salas se puede sentar cualquiera, como siempre.
@@ -41,6 +42,7 @@ const CARGADORES = {
   'codigo-secreto': () => import('./codigo-secreto/index.jsx'),
   'solo-una': () => import('./solo-una/index.jsx'),
   'dibujo-telefonico': () => import('./dibujo-telefonico/index.jsx'),
+  lonja: () => import('./lonja/index.jsx'),
 };
 
 // Portadas para el carrusel: basta con dejar `portada.jpg` (o .png / .webp) en la carpeta del juego
