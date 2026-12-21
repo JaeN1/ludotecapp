@@ -1,0 +1,160 @@
+/* Lonja: cajas de corcho, cinta de goma y pizarra de precios */
+.lo { --tiza: #f3f1e6; --pizarra: #20312f; --madera: #8a6238; --goma: #14262e; --mar: #2f9fb8; --corcho: #f2f5f4; --corcho-s: #c4d0d1; }
+main.lo { gap: 8px; padding: 10px 12px 14px; }
+/* Durante la partida la cabecera de la app no se queda fija: hace falta todo el alto para la mesa */
+body:has(main.lo) .top { position: static; }
+.lo p { margin: 0; }
+.lo-pieza { width: 1em; height: 1em; flex: none; display: block; overflow: visible; }
+.lo-cubito { width: 1.05em; height: 1.05em; vertical-align: -.18em; margin-left: .15em; }
+.e-c { --e: #c8431f; } .e-a { --e: #235f9e; } .e-p { --e: #7a3fa3; } .e-g { --e: #c9485b; } .e-m { --e: #2b3d5b; }
+
+/* ---------- caja ---------- */
+.lo-caja { all: unset; box-sizing: border-box; display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; min-width: 0; width: 100%; overflow: hidden; position: relative;
+  border-radius: 9px; background: radial-gradient(circle at 25% 20%, #fff 0 9%, transparent 10%), radial-gradient(circle at 78% 34%, #fff 0 7%, transparent 8%), radial-gradient(circle at 60% 12%, #ffffffb0 0 6%, transparent 7%), linear-gradient(#dff1f6, #c3e0ea);
+  box-shadow: inset 0 0 0 4px var(--corcho), inset 0 0 0 5px var(--corcho-s), 0 2px 0 var(--corcho-s), 0 3px 6px #0006; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; transition: transform .12s; }
+.lo-caja .lo-pieza { font-size: 42px; margin: 7px 0 2px; filter: drop-shadow(0 1px 1px #0004); }
+.lo-caja small { justify-self: stretch; text-align: center; background: var(--e); color: #fff; font-size: 11.5px; line-height: 17px; font-weight: 700; white-space: nowrap; }
+button.lo-caja { cursor: pointer; }
+button.lo-caja:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.lo-caja.sel { transform: translateY(-5px); outline: 3px solid var(--accent); outline-offset: 1px; }
+.lo-caja.cerrada { background: linear-gradient(var(--corcho) 0 26%, var(--corcho-s) 26% 30%, #dde5e5 30%); box-shadow: 0 2px 0 #93a3a6, 0 3px 6px #0006; }
+.lo-caja.nueva { animation: lo-entra .45s cubic-bezier(.2, .8, .3, 1) backwards; }
+@keyframes lo-entra { from { transform: translateX(140%); opacity: 0; } }
+.lo-hueco { border: 1.5px dashed #ffffff2e; border-radius: 9px; }
+
+/* ---------- jugadores ---------- */
+.lo-jugadores { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lo-jugador { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 6px; padding: 5px 10px; border-radius: 12px; background: var(--bg-2); border: 1px solid var(--line); min-width: 0; }
+.lo-jugador.turno { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.lo-jugador.off .lo-nombre::after { content: ' ⌁'; color: var(--bad); }
+.lo-nombre { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lo-datos { grid-column: 1 / -1; display: flex; gap: 7px; align-items: baseline; font-size: .82rem; color: var(--muted); white-space: nowrap; }
+.lo-datos b { font-size: 1rem; }
+.lo-datos > :last-child { margin-left: auto; }
+.lo-ganadas { display: inline-flex; gap: 4px; }
+.lo-ganadas i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--accent); }
+.lo-ganadas i.si { background: var(--accent); }
+.lo-ultima { font-size: .88rem; line-height: 1.25; color: var(--muted); text-align: center; text-wrap: balance; min-height: 1.25em; }
+
+/* ---------- pizarra ---------- */
+.lo-pizarra { background: var(--pizarra); border: 5px solid var(--madera); border-radius: 8px; padding: 3px 9px; box-shadow: inset 0 0 18px #0008; }
+.lo-precios { display: grid; grid-template-columns: 22px 74px minmax(0, 1fr); align-items: center; gap: 7px; color: var(--tiza); line-height: 1; padding: 1.5px 0; }
+.lo-precios + .lo-precios { border-top: 1px dashed #ffffff1c; }
+.lo-precios .lo-pieza { font-size: 22px; }
+.lo-esp { font-size: .84rem; }
+.lo-nums { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); justify-items: center; }
+.lo-nums b { font-family: var(--marker); font-weight: 400; font-size: 1.02rem; line-height: 1.3; width: 100%; max-width: 1.6em; text-align: center; color: #f3f1e6b8; border-radius: 5px; }
+.lo-nums .primero { color: #fff; font-size: 1.2rem; line-height: 1.1; }
+.lo-nums .borrado { opacity: .2; text-decoration: line-through; }
+.lo-nums .cobra { background: var(--accent); color: var(--ink); }
+.lo-precios.vacia > :not(.lo-nums) { opacity: .4; }
+
+/* ---------- encargos ---------- */
+.lo-encargos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.lo-encargo { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 4px; padding: 5px 6px; min-width: 0; background: #fbf3d9; color: #3a2f18; border-radius: 3px; box-shadow: 0 2px 4px #0005; border-top: 4px solid var(--mar); -webkit-tap-highlight-color: transparent; }
+.lo-encargo b { color: #3a2f18; font-size: .95rem; white-space: nowrap; }
+.lo-enc-nombre { grid-column: 1 / -1; font-size: .76rem; line-height: 1.15; min-height: 2.3em; display: flex; align-items: center; }
+.lo-fila { display: inline-flex; font-size: 17px; }
+.lo-encargo .lo-fila.larga { font-size: 15px; }
+.lo-encargo.listo { cursor: pointer; border-top-color: #e08a00; box-shadow: 0 0 0 2px var(--accent), 0 2px 4px #0005; }
+.lo-encargo.sel { background: var(--accent); }
+button.lo-encargo:focus-visible { outline: 2px solid #fff; }
+
+/* ---------- cinta ---------- */
+.lo-goma { overflow-x: clip; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; padding: 8px; border-radius: 12px 12px 0 0; background: repeating-linear-gradient(90deg, #ffffff0a 0 2px, transparent 2px 22px), var(--goma); border-block: 3px solid #3d545e; }
+.lo-costes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; padding: 2px 8px 3px; background: #3d545e; border-radius: 0 0 12px 12px; text-align: center; font-size: .84rem; font-weight: 700; color: #fff; line-height: 1.35; }
+
+/* ---------- camión y acción ---------- */
+.lo-camion { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 72px; gap: 7px; padding: 8px; border-radius: 12px; background: linear-gradient(#2a6d80, #1d4f60); }
+.lo-camion .lo-hueco { height: 100%; }
+.lo-accion { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 7px; margin: 0 -12px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg) 94%, transparent); border-top: 1px solid var(--line); }
+.lo-accion.activa { border-top: 2px solid var(--accent); }
+.lo-atajos { display: flex; align-items: center; gap: 6px; min-height: 38px; overflow-x: auto; scrollbar-width: none; }
+.lo-atajos::-webkit-scrollbar { display: none; }
+.lo-toca { font-weight: 700; margin-right: auto; padding-right: 4px; white-space: nowrap; }
+.activa .lo-toca { color: var(--accent); }
+.lo-atajos button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 3px; cursor: pointer; height: 38px; padding: 0 8px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); font-size: .92rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lo-atajos .lo-pieza { font-size: 20px; }
+.lo-atajos button:focus-visible { outline: 2px solid #fff; }
+.lo-explica { min-height: 38px; display: flex; align-items: center; line-height: 1.25; font-size: .95rem; }
+.lo-explica.pega { color: #ffc0ca; }
+.lo-botones { display: flex; gap: 8px; }
+.lo-botones .btn { flex: 1; padding-block: 12px; }
+.lo-botones [data-act=quitar] { flex: 0 0 auto; }
+.lo-mas { font-weight: 700; margin-left: 4px; }
+
+/* Pantallas bajas (móvil con las barras del navegador): el camión, en una sola fila */
+@media (max-height: 760px) {
+  main.lo { gap: 6px; }
+  .lo-camion { grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: 58px; gap: 4px; padding: 6px; }
+  .lo-camion .lo-caja { border-radius: 7px; }
+  .lo-camion .lo-caja .lo-pieza { font-size: 31px; margin: 6px 0 2px; }
+  .lo-camion .lo-caja small { font-size: 0; line-height: 0; height: 10px; }
+  .lo-precios .lo-pieza { font-size: 19px; }
+  .lo-goma { padding-block: 6px; }
+  .lo-goma .lo-pieza { font-size: 38px; }
+  .lo-botones .btn { padding-block: 10px; }
+}
+
+/* ---------- final ---------- */
+.lo-final { display: grid; gap: 8px; text-align: center; }
+.lo-final h1 { margin: 0; font-family: var(--marker); font-weight: 400; font-size: 2.1rem; }
+.lo-resumen { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 4px; }
+.lo-resumen th, .lo-resumen td { padding: 8px 6px; border-top: 1px solid var(--line); text-align: center; vertical-align: middle; }
+.lo-resumen thead > tr > * { border: 0; }
+.lo-resumen thead span:first-child { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lo-resumen tbody th { text-align: left; font-weight: 500; color: var(--muted); font-size: .9rem; }
+.lo-resumen .gana { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.lo-resumen em { font-style: normal; color: var(--accent); }
+.lo-resumen b { font-size: 1.35rem; }
+.lo-resumen .lo-fila { flex-wrap: wrap; justify-content: center; font-size: 20px; }
+.lo-jornadas { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: .9rem; }
+
+/* ---------- tele: px del lienzo de 1920×1080 ---------- */
+.lo-tele { --line: #ffffff30; padding: 30px 48px 40px; display: grid; grid-template: 84px minmax(0, 1fr) 262px / 660px minmax(0, 1fr); gap: 26px 36px; font-size: 36px; line-height: 1.2; background: linear-gradient(#0f2831, #16343f); }
+.lo-tele-top { grid-column: 1 / -1; display: grid; grid-template-columns: 480px minmax(0, 1fr) 480px; align-items: center; gap: 20px; color: #b9d3da; }
+.lo-tele-top > :last-child { text-align: right; }
+.lo-tele-titulo { font-family: var(--marker); font-size: 56px; line-height: normal; color: #fff; white-space: nowrap; }
+.lo-tele-ultima { text-align: center; color: #fff; font-size: 34px; line-height: 1.12; }
+.lo-tele .lo-pizarra { border-width: 16px; border-radius: 18px; padding: 6px 26px; display: grid; grid-auto-rows: 1fr; }
+.lo-tele .lo-precios { grid-template-columns: 80px minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; gap: 2px 22px; padding: 0; }
+.lo-tele .lo-precios + .lo-precios { border-top-width: 2px; }
+.lo-tele .lo-precios .lo-pieza { font-size: 80px; grid-row: 1 / 3; }
+.lo-tele .lo-esp { font-size: 30px; opacity: .8; }
+.lo-tele .lo-nums b { font-size: 44px; line-height: 1.15; }
+.lo-tele .lo-nums .primero { font-size: 58px; line-height: .9; color: var(--accent); }
+.lo-tele-centro { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 26px; min-width: 0; }
+.lo-tele .lo-goma { gap: 22px; padding: 24px; border-radius: 26px 26px 0 0; border-width: 8px; }
+.lo-tele .lo-costes { gap: 22px; padding: 6px 24px 10px; border-radius: 0 0 26px 26px; font-size: 38px; }
+.lo-tele .lo-caja { border-radius: 20px; }
+.lo-tele .lo-goma .lo-caja { height: 212px; box-shadow: inset 0 0 0 10px var(--corcho), inset 0 0 0 12px var(--corcho-s), 0 6px 0 var(--corcho-s), 0 10px 18px #0007; }
+.lo-tele .lo-caja .lo-pieza { font-size: 128px; margin: 18px 0 4px; }
+.lo-tele .lo-caja small { font-size: 32px; line-height: 46px; }
+.lo-tele .lo-encargos { gap: 24px; }
+.lo-tele .lo-encargo { padding: 14px 22px; border-top-width: 12px; border-radius: 6px; align-content: center; gap: 8px; }
+.lo-tele .lo-enc-nombre { font-size: 34px; min-height: 0; }
+.lo-tele .lo-encargo .lo-fila { font-size: 62px; }
+.lo-tele .lo-encargo .lo-fila.larga { font-size: 50px; }
+.lo-tele .lo-encargo b { font-size: 50px; white-space: nowrap; }
+.lo-tele-camiones { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 36px; min-width: 0; }
+.lo-puesto { min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 14px; padding: 18px 28px 22px; border-radius: 26px; background: linear-gradient(#2a6d80, #1d4f60); border: 5px solid transparent; }
+.lo-puesto.turno { border-color: var(--accent); box-shadow: 0 0 50px #ffd16650; }
+.lo-puesto.off { border-style: dashed; border-color: var(--bad); }
+.lo-puesto h2 { margin: 0; display: flex; align-items: center; gap: 22px; color: #fff; font-size: 48px; font-weight: 700; letter-spacing: 0; line-height: 1.2; }
+.lo-puesto h2 > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: auto; }
+.lo-tele .lo-ganadas { gap: 12px; }
+.lo-tele .lo-ganadas i { width: 34px; height: 34px; border-width: 5px; }
+.lo-tele-euros, .lo-tele-hielo { white-space: nowrap; }
+.lo-tele-carga { display: grid; grid-template-columns: repeat(8, 1fr); gap: 14px; }
+.lo-tele-carga > * { border-radius: 14px !important; height: 100%; }
+.lo-tele .lo-hueco { border-width: 3px; }
+.lo-tele-fin { grid-column: 1 / -1; grid-row: 2 / -1; display: grid; justify-items: center; align-content: center; gap: 18px; text-align: center; color: #b9d3da; }
+.lo-tele-fin h1 { margin: 0; font-family: var(--marker); font-weight: 400; font-size: 108px; line-height: 1.1; color: var(--accent); }
+.lo-tele .lo-resumen { width: 1360px; margin: 0; font-size: 40px; color: #fff; }
+.lo-tele .lo-resumen th, .lo-tele .lo-resumen td { padding: 14px 20px; border-top-width: 2px; }
+.lo-tele .lo-resumen tbody th { font-size: 36px; color: #b9d3da; }
+.lo-tele .lo-resumen b { font-size: 66px; line-height: 1; }
+.lo-tele .lo-resumen .lo-fila { font-size: 48px; flex-wrap: nowrap; }
+.lo-tele .lo-jornadas { font-size: 36px; gap: 50px; color: #b9d3da; }
+
+@media (prefers-reduced-motion: reduce) { .lo *, .lo-tele * { animation: none !important; transition: none !important; } }
