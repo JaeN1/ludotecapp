@@ -21,6 +21,9 @@ export const ponerPregunta = (net, code) =>
 export const responder = (net, code, jugada) =>
   tx(net, code, (s) => (s ? L.responder(s, preguntaDe(s.preg), { ...jugada, uid: net.uid }) : undefined));
 export const pasar = (net, code, b, mov) => tx(net, code, (s) => L.pasar(s, b, mov));
-export const darPorBuena = (net, code, mov) => tx(net, code, (s) => (s ? L.darPorBuena(s, preguntaDe(s.preg), mov) : undefined));
+export const destapar = (net, code, jugada) =>
+  tx(net, code, (s) => (s ? L.destapar(s, preguntaDe(s.preg), { ...jugada, uid: net.uid }) : undefined));
+export const juzgar = (net, code, ok, mov) => tx(net, code, (s) => L.juzgar(s, ok, mov));
+export const corregir = (net, code, mov) => tx(net, code, (s) => (s ? L.corregir(s, preguntaDe(s.preg), mov) : undefined));
 export const siguienteRonda = (net, code, room) => tx(net, code, (s) => L.siguienteRonda(s, room.players));
 export const cambiarPregunta = (net, code) => tx(net, code, (s) => L.cambiarPregunta(s));

@@ -31,7 +31,8 @@
 .ok > .s10-ficha { background: #1d8a47; }
 .mal > .s10-ficha { background: #c92a3f; }
 .vista > .s10-ficha { background: #a98a68; }
-.s10-casilla.ok, .s10-casilla.mal { background: #fffaf2; border-color: var(--b); }
+.juicio > .s10-ficha { background: #1d1206; }
+.s10-casilla.ok, .s10-casilla.mal, .s10-casilla.juicio { background: #fffaf2; border-color: var(--b); }
 .s10-texto { display: grid; min-width: 0; line-height: 1.15; }
 .s10-resp { font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; hyphens: auto; }
 .s10-valor { font-size: .86rem; font-weight: 700; }
@@ -51,6 +52,10 @@ p.s10-ultima { display: block; }
 .s10-panel p { margin: 0; }
 .s10-panel small { display: block; color: var(--muted); font-weight: 400; font-size: .9rem; }
 .s10-tuturno { font-weight: 700; font-size: 1.1rem; }
+.s10-juzgar { text-align: center; }
+.s10-solucion { display: block; font-size: 1.6rem; line-height: 1.2; overflow-wrap: anywhere; }
+.s10-juzgar .btn { flex: 1; margin: 0; padding-inline: 8px; color: #fff; border-color: transparent; }
+.s10-bien { background: #1d7a40; } .s10-mal { background: #b3243a; }
 .s10-responder { display: grid; gap: 10px; }
 .s10-responder .btn { margin: 0; }
 .s10-ops { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
@@ -71,7 +76,7 @@ p.s10-ultima { display: block; }
 .s10-tele-caja { --dx: 26px; }
 .s10-tele-casilla { position: absolute; width: 284px; height: 160px; margin-left: var(--dx); transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; padding: 8px 10px;
   border-radius: 24px; background: #ffe3c2; border: 6px solid transparent; }
-.s10-tele-casilla.ok, .s10-tele-casilla.mal { background: #fffaf2; border-color: var(--b); }
+.s10-tele-casilla.ok, .s10-tele-casilla.mal, .s10-tele-casilla.juicio { background: #fffaf2; border-color: var(--b); }
 .s10-tele-casilla.ultima { box-shadow: 0 0 0 6px #1d1206; }
 .s10-tele .s10-ficha { width: 52px; height: 52px; font-size: 34px; }
 .s10-tele .s10-resp { font-size: 29px; hyphens: auto; overflow-wrap: break-word; }

@@ -27,36 +27,13 @@ export const ganadas = (s, b) => (s.fuera?.[b] === 'fallo' ? 0
 
 // ---------- comprobar respuestas ----------
 
-export const normalizar = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-  .replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(el|la|los|las|un|una)\s+/, '').replace(/\s+/g, '');
+// Las de número y las abiertas no se escriben: se dicen en voz alta, se destapa la respuesta y la mesa juzga
+export const enVozAlta = (preg) => preg?.tipo === 'numero' || preg?.tipo === 'abierta';
 
-export function distancia(a, b) {
-  let fila = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const nueva = [i];
-    for (let j = 1; j <= b.length; j++) {
-      nueva[j] = Math.min(fila[j] + 1, nueva[j - 1] + 1, fila[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    }
-    fila = nueva;
-  }
-  return fila[b.length];
-}
-
-const erratas = (n) => (n >= 9 ? 2 : n >= 5 ? 1 : 0);
-
-// valor: true en verdadero/falso; número, puesto, siglo, década, color o texto en las demás
+// valor: true en verdadero/falso; puesto, siglo, década o color en las demás (las de voz alta no las corrige la app)
 export function acierta(preg, i, valor) {
   const r = preg.respuestas[i];
-  if (preg.tipo === 'vf') return r.v === true;
-  if (preg.tipo === 'numero') return /\d/.test(String(valor)) && Number(String(valor).replace(/[\s.]/g, '')) === r.v;
-  if (preg.tipo !== 'abierta') return String(valor) === String(r.v);
-  const dicho = normalizar(valor);
-  if (!dicho) return false;
-  const validas = [r.v, ...(r.alt || [])].map(normalizar);
-  if (validas.includes(dicho)) return true;
-  // Si es justo la respuesta de otra casilla, no es una errata
-  if (preg.respuestas.some((o) => o !== r && [o.v, ...(o.alt || [])].some((x) => normalizar(x) === dicho))) return false;
-  return validas.some((v) => distancia(v, dicho) <= erratas(v.length));
+  return preg.tipo === 'vf' ? r.v === true : String(valor) === String(r.v);
 }
 
 // ---------- inicio y preguntas ----------
@@ -123,12 +100,29 @@ export function cambiarPregunta(s) {
 // ---------- turnos ----------
 
 // `mov` evita que dos móviles del mismo equipo respondan a la vez dos veces
-const esTurno = (s, b, mov) => s && s.phase === 'ronda' && s.preg && s.turno === b && s.mov === mov;
+const esTurno = (s, b, mov) => s && s.phase === 'ronda' && s.preg && !s.voz && s.turno === b && s.mov === mov;
 
 export function responder(s, preg, { b, uid, i, valor, dicho, mov }) {
-  if (!esTurno(s, b, mov) || preg?.id !== s.preg || !preg.respuestas[i] || abierta(s, i)) return undefined;
+  if (!esTurno(s, b, mov) || preg?.id !== s.preg || !preg.respuestas[i] || abierta(s, i) || enVozAlta(preg)) return undefined;
   const ok = acierta(preg, i, valor);
-  const jugada = { b, ok, dicho: String(dicho ?? valor ?? '').slice(0, 60) };
+  return apuntar(s, { b, ok, dicho: String(dicho ?? valor ?? '').slice(0, 60) }, i, uid);
+}
+
+// Ya lo ha dicho en voz alta: se destapa la respuesta en todos los móviles y en la tele, y falta juzgarla
+export function destapar(s, preg, { b, uid, i, mov }) {
+  if (!esTurno(s, b, mov) || preg?.id !== s.preg || !preg.respuestas[i] || abierta(s, i) || !enVozAlta(preg)) return undefined;
+  return { ...s, mov: s.mov + 1, voz: { b, i, uid: uid || null } };
+}
+
+// Correcto o incorrecto: lo pulsa cualquiera, y vale el primero
+export function juzgar(s, ok, mov) {
+  if (!s?.voz || s.phase !== 'ronda' || s.mov !== mov) return undefined;
+  const { b, i, uid } = s.voz;
+  return apuntar({ ...s, voz: null }, { b, ok: !!ok }, i, uid);
+}
+
+function apuntar(s, jugada, i, uid) {
+  const { b, ok } = jugada;
   return avanzar({
     ...s,
     abiertas: { ...(s.abiertas || {}), ['r' + i]: jugada },
@@ -171,20 +165,22 @@ function cerrar(s, antes) {
   };
 }
 
-// Respuesta abierta que la app no ha reconocido pero la mesa da por buena: recupera sus fichas.
+// Alguien ha pulsado el botón que no era: cambia lo último juzgado de correcto a incorrecto, o al revés.
 // Si la pregunta ya se había cerrado (y se han visto las respuestas), solo se rehace la cuenta.
-export function darPorBuena(s, preg, mov) {
+export function corregir(s, preg, mov) {
   const u = s?.ultima;
-  if (!u || u.ok || u.paso || s.mov !== mov || preg?.id !== s.preg || preg.tipo !== 'abierta') return undefined;
+  if (!u || u.paso || s.voz || !['ronda', 'fin', 'gameEnd'].includes(s.phase) || s.mov !== mov || preg?.id !== s.preg || !enVozAlta(preg)) return undefined;
   const cerrada = s.phase !== 'ronda';
+  const ok = !u.ok;
   const fuera = { ...(s.fuera || {}) };
-  if (cerrada) fuera[u.b] = 'paso'; else delete fuera[u.b];
+  if (!ok) fuera[u.b] = 'fallo'; else if (cerrada) fuera[u.b] = 'paso'; else delete fuera[u.b];
   const n = {
     ...s, mov: s.mov + 1, fuera,
-    abiertas: { ...s.abiertas, ['r' + u.i]: { ...abierta(s, u.i), ok: true } },
-    ultima: { ...u, ok: true },
+    abiertas: { ...s.abiertas, ['r' + u.i]: { ...abierta(s, u.i), ok } },
+    ultima: { ...u, ok },
   };
-  return cerrada ? cerrar(n, s.result.antes) : n;
+  if (cerrada) return cerrar(n, s.result.antes);
+  return activos(n).length ? n : cerrar(n, s.puntos);
 }
 
 // Si expulsan a alguien: en individual sale de la mesa; por equipos, el equipo sigue con los que queden
@@ -198,8 +194,14 @@ export function afterPlayerLeft(s, players, uid) {
   delete puntos[uid];
   const abre = s.abre === uid ? previo[(previo.indexOf(uid) + previo.length - 1) % previo.length] : s.abre;
   const n = { ...s, orden: orden.join(','), puntos, abre };
+  // Se va con su respuesta ya destapada y sin juzgar: esa casilla queda gastada
+  if (s.voz?.b === uid) {
+    n.voz = null;
+    n.abiertas = { ...(s.abiertas || {}), ['r' + s.voz.i]: { b: uid, ok: false } };
+    n.ultima = null;
+  }
   if (s.phase === 'fin') return n;
-  if (!activos(n).length) return cerrar({ ...n, mov: s.mov + 1 }, puntos);
+  if (!activos(n).length || Object.keys(n.abiertas || {}).length >= N) return cerrar({ ...n, mov: s.mov + 1 }, puntos);
   if (s.turno !== uid) return n;
   let b = trasEl(previo, uid);
   while (!activos(n).includes(b)) b = trasEl(previo, b);

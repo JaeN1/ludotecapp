@@ -6,7 +6,7 @@ import { BotonConfirmar, Lienzo } from '../../nucleo/ui.jsx';
 import { gestiona } from '../../nucleo/permisos.js';
 import * as L from './logica.js';
 import * as A from './acciones.js';
-import { COLORES, TIPOS, opcionesDe, preguntaDe, textoValor } from './preguntas.js';
+import { COLORES, TIPOS, opcionesDe, preguntaDe, tambienVale, textoValor } from './preguntas.js';
 
 const PALETA = ['#ff7a5c', '#3cc9b8', '#ffd166', '#b79bff', '#7db8ff', '#8be070', '#ff9ad1', '#e0c9a6'];
 const EQUIPO = { A: 'var(--team-a)', B: 'var(--team-b)', C: 'var(--team-c)', D: 'var(--team-d)' };
@@ -75,15 +75,16 @@ function Valor({ preg, v }) {
 function Casilla({ s, room, preg, i, elegida, onElegir, todo }) {
   const r = preg.respuestas[i];
   const a = L.abierta(s, i);
+  const voz = s.voz?.i === i;
   const puedo = !a && onElegir;
-  const clase = a ? (a.ok ? 'ok' : 'mal') : todo ? 'vista' : 'tapada';
+  const clase = a ? (a.ok ? 'ok' : 'mal') : voz ? 'juicio' : todo ? 'vista' : 'tapada';
   return (
     <button class={`s10-casilla ${clase}${elegida ? ' elegida' : ''}`} data-i={i} disabled={!puedo} aria-pressed={puedo ? !!elegida : undefined}
-      style={a ? { '--b': colorDe(s, a.b) } : undefined} onClick={puedo ? () => onElegir(i) : undefined}>
-      <span class="s10-ficha" aria-hidden="true">{a ? (a.ok ? '✓' : '✗') : ''}</span>
+      style={a || voz ? { '--b': colorDe(s, (a || s.voz).b) } : undefined} onClick={puedo ? () => onElegir(i) : undefined}>
+      <span class="s10-ficha" aria-hidden="true">{a ? (a.ok ? '✓' : '✗') : voz ? '?' : ''}</span>
       <span class="s10-texto">
         <span class="s10-resp">{r.t}</span>
-        {(a || todo) && <span class="s10-valor"><Valor preg={preg} v={r.v} />{a && <em> · {nombreDe(s, room, a.b)}</em>}</span>}
+        {(a || voz || todo) && <span class="s10-valor"><Valor preg={preg} v={r.v} />{a && <em> · {nombreDe(s, room, a.b)}</em>}</span>}
       </span>
     </button>
   );
@@ -100,22 +101,40 @@ function Tablilla({ preg, ...p }) {
   );
 }
 
-// Lo último que ha pasado, con el botón para dar por buena una respuesta abierta que la app no ha reconocido
-function Ultima({ net, code, s, room, preg, yo, admin }) {
+// Lo último que ha pasado, con el botón para corregirlo si alguien ha juzgado mal una respuesta dicha en voz alta
+function Ultima({ net, code, s, room, preg }) {
   const u = s.ultima;
   const [busy, setBusy] = useState(false);
-  if (!u) return null;
+  if (!u || s.voz) return null;
   const quien = nombreDe(s, room, u.b);
   if (u.paso) return <p class="s10-ultima" role="status"><b>{quien}</b> pasa y guarda sus fichas.</p>;
   const r = preg.respuestas[u.i];
-  const dijo = preg.tipo === 'vf' ? r.t : `${r.t}: «${u.dicho}»`;
-  const puedo = !u.ok && preg.tipo === 'abierta' && (yo !== u.b || admin);
+  const voz = L.enVozAlta(preg);
+  const dijo = preg.tipo === 'vf' || voz ? r.t : `${r.t}: «${u.dicho}»`;
+  const era = preg.tipo === 'vf' ? 'falsa' : textoValor(preg, r.v);
   return (
     <div class={`s10-ultima ${u.ok ? 'ok' : 'mal'}`} role="status">
-      <p><b>{quien}</b> · {dijo} {u.ok ? '✓ ¡Bien!' : <>✗ Era <b>{preg.tipo === 'vf' ? 'falsa' : textoValor(preg, r.v)}</b></>}</p>
-      {puedo && <button class="btn btn-small" data-act="dar-por-buena" disabled={busy}
-        onClick={() => { setBusy(true); A.darPorBuena(net, code, s.mov).finally(() => setBusy(false)); }}>Era correcta: darla por buena</button>}
+      <p><b>{quien}</b> · {dijo} {u.ok ? <>✓ ¡Bien!{voz && <> <b>{era}</b></>}</> : <>✗ Era <b>{era}</b></>}</p>
+      {voz && <BotonConfirmar key={s.mov} class="link" label={u.ok ? 'Corregir: era incorrecta' : 'Corregir: era correcta'} confirm={u.ok ? '¿Cambiar a incorrecta?' : '¿Cambiar a correcta?'}
+        disabled={busy} onConfirm={() => { setBusy(true); A.corregir(net, code, s.mov).catch((e) => console.error('[smart10]', e)).finally(() => setBusy(false)); }} />}
     </div>
+  );
+}
+
+// Respuesta dicha en voz alta y ya destapada: cualquiera marca si era correcta
+function Juzgar({ s, room, preg, busy, onJuzgar }) {
+  const r = preg.respuestas[s.voz.i];
+  const otras = tambienVale(r);
+  return (
+    <section class="s10-panel s10-juzgar" aria-label="¿Correcto o incorrecto?">
+      <p role="status"><small>{r.t}</small><b class="s10-solucion">{textoValor(preg, r.v)}</b>
+        {otras.length > 0 && <small>También vale: {otras.join(', ')}</small>}</p>
+      <p>¿Lo ha dicho bien <b style={{ color: colorDe(s, s.voz.b) }}>{nombreDe(s, room, s.voz.b)}</b>?</p>
+      <div class="row">
+        <button class="btn btn-big s10-mal" data-act="incorrecto" disabled={busy} onClick={() => onJuzgar(false)}>✗ Incorrecto</button>
+        <button class="btn btn-big s10-bien" data-act="correcto" disabled={busy} onClick={() => onJuzgar(true)}>✓ Correcto</button>
+      </div>
+    </section>
   );
 }
 
@@ -125,7 +144,7 @@ function Ronda(p) {
   const { net, code, room, s, preg, yo, dentro, admin } = p;
   const [elegida, setElegida] = useState(null);
   const [busy, setBusy] = useState(false);
-  const mio = dentro && s.turno === yo;
+  const mio = dentro && s.turno === yo && !s.voz;
   useEffect(() => { setElegida(null); }, [s.mov]);
   const hacer = (fn) => { setBusy(true); fn().catch((e) => console.error('[smart10]', e)).finally(() => setBusy(false)); };
   const turno = nombreDe(s, room, s.turno);
@@ -135,7 +154,7 @@ function Ronda(p) {
     <>
       <Ultima {...p} />
       <Tablilla s={s} room={room} preg={preg} elegida={elegida} onElegir={mio && !busy ? (i) => setElegida(i === elegida ? null : i) : null} />
-      {mio ? (
+      {s.voz ? <Juzgar s={s} room={room} preg={preg} busy={busy} onJuzgar={(ok) => hacer(() => A.juzgar(net, code, ok, s.mov))} /> : mio ? (
         <section class="s10-panel" aria-label="Tu turno">
           {elegida === null || L.abierta(s, elegida) ? (
             <>
@@ -146,6 +165,7 @@ function Ronda(p) {
             </>
           ) : (
             <Responder key={elegida} s={s} preg={preg} i={elegida} busy={busy} onCancelar={() => setElegida(null)}
+              onDestapar={() => hacer(() => A.destapar(net, code, { b: yo, i: elegida, mov: s.mov }))}
               onEnviar={(valor) => hacer(() => A.responder(net, code, { b: yo, i: elegida, valor, dicho: textoValor(preg, valor), mov: s.mov }))} />
           )}
         </section>
@@ -169,21 +189,21 @@ function Ronda(p) {
   );
 }
 
-function Responder({ s, preg, i, busy, onEnviar, onCancelar }) {
+function Responder({ s, preg, i, busy, onEnviar, onDestapar, onCancelar }) {
   const [v, setV] = useState('');
-  const campo = useRef(null);
   const panel = useRef(null);
   const r = preg.respuestas[i];
   const ops = opcionesDe(preg);
-  const escrita = preg.tipo === 'numero' || preg.tipo === 'abierta';
-  useEffect(() => { campo.current?.focus({ preventScroll: true }); panel.current?.scrollIntoView?.({ block: 'nearest' }); }, []);
+  const voz = L.enVozAlta(preg);
+  useEffect(() => { panel.current?.scrollIntoView?.({ block: 'nearest' }); }, []);
   // En «orden», los puestos ya destapados no se pueden repetir
   const gastados = preg.tipo === 'orden' ? preg.respuestas.filter((_, k) => L.abierta(s, k)).map((x) => x.v) : [];
-  const listo = preg.tipo === 'vf' || (preg.tipo === 'numero' ? /\d/.test(v) : String(v).trim() !== '');
-  const enviar = (e) => { e.preventDefault(); if (listo && !busy) onEnviar(preg.tipo === 'vf' ? true : v); };
+  const listo = preg.tipo === 'vf' || voz || v !== '';
+  const enviar = (e) => { e.preventDefault(); if (!listo || busy) return; if (voz) onDestapar(); else onEnviar(preg.tipo === 'vf' ? true : v); };
   return (
     <form class="s10-responder" ref={panel} onSubmit={enviar}>
-      <p class="s10-tuturno">{r.t}{preg.tipo === 'vf' && <small>¿Seguro que es verdadera? Si no, pierdes las fichas de esta pregunta.</small>}</p>
+      <p class="s10-tuturno">{r.t}{preg.tipo === 'vf' && <small>¿Seguro que es verdadera? Si no, pierdes las fichas de esta pregunta.</small>}
+        {voz && <small>Di tu respuesta en voz alta y, cuando la hayan oído todos, destápala.</small>}</p>
       {ops && (
         <div class={`s10-ops s10-ops-${preg.tipo}`}>
           {ops.map((o) => (
@@ -193,14 +213,9 @@ function Responder({ s, preg, i, busy, onEnviar, onCancelar }) {
           ))}
         </div>
       )}
-      {escrita && (
-        <input ref={campo} name="respuesta" maxLength={40} autocomplete="off" autocorrect="off" spellcheck={false}
-          inputMode={preg.tipo === 'numero' ? 'numeric' : 'text'} placeholder={preg.tipo === 'numero' ? 'Número exacto' : 'Tu respuesta'}
-          aria-label={`Respuesta para ${r.t}`} value={v} onInput={(e) => setV(e.currentTarget.value)} />
-      )}
       <div class="row">
         <button type="button" class="btn" data-act="cancelar" disabled={busy} onClick={onCancelar}>Volver</button>
-        <button class="btn btn-primary" data-act="responder" disabled={!listo || busy}>{preg.tipo === 'vf' ? 'Es verdadera' : 'Responder'}</button>
+        <button class="btn btn-primary" data-act="responder" disabled={!listo || busy}>{preg.tipo === 'vf' ? 'Es verdadera' : voz ? 'Ver respuesta' : 'Responder'}</button>
       </div>
     </form>
   );
@@ -263,15 +278,16 @@ export function Tablero({ room, code }) {
       <div class="s10-tele-caja">
         {preg && preg.respuestas.map((r, i) => {
           const a = L.abierta(s, i);
+          const voz = s.voz?.i === i;
           const ang = ((-90 + i * 36) * Math.PI) / 180;
           // El tamaño cuenta ya con la respuesta, para que no cambie al destaparla
           const largo = Math.max(r.t.length, textoValor(preg, r.v).length) + Math.min(r.t.length, textoValor(preg, r.v).length) / 2;
           return (
-            <div key={i} data-i={i} class={`s10-tele-casilla ${a ? (a.ok ? 'ok' : 'mal') : todo ? 'vista' : 'tapada'}${u?.i === i ? ' ultima' : ''}${largo > 36 || /\S{14}/.test(`${r.t} ${r.v}`) ? ' muy-larga' : largo > 22 ? ' larga' : ''}`}
-              style={{ left: `${660 + 500 * Math.cos(ang)}px`, top: `${516 + 408 * Math.sin(ang)}px`, '--b': a ? colorDe(s, a.b) : undefined }}>
-              <span class="s10-ficha">{a ? (a.ok ? '✓' : '✗') : ''}</span>
+            <div key={i} data-i={i} class={`s10-tele-casilla ${a ? (a.ok ? 'ok' : 'mal') : voz ? 'juicio' : todo ? 'vista' : 'tapada'}${(s.voz || u)?.i === i ? ' ultima' : ''}${largo > 36 || /\S{14}/.test(`${r.t} ${r.v}`) ? ' muy-larga' : largo > 22 ? ' larga' : ''}`}
+              style={{ left: `${660 + 500 * Math.cos(ang)}px`, top: `${516 + 408 * Math.sin(ang)}px`, '--b': a || voz ? colorDe(s, (a || s.voz).b) : undefined }}>
+              <span class="s10-ficha">{a ? (a.ok ? '✓' : '✗') : voz ? '?' : ''}</span>
               <span class="s10-texto"><span class="s10-resp">{r.t}</span>
-                {(a || todo) && <span class="s10-valor"><Valor preg={preg} v={r.v} /></span>}</span>
+                {(a || voz || todo) && <span class="s10-valor"><Valor preg={preg} v={r.v} /></span>}</span>
             </div>
           );
         })}
@@ -302,7 +318,7 @@ export function Tablero({ room, code }) {
             : s.result?.empate ? <h2>⚡ ¡Empate! Otra pregunta</h2>
             : s.phase === 'fin' ? <h2>Fin de la pregunta</h2>
             : s.turno && <h2>Turno de <span style={{ color: colorDe(s, s.turno) }}>{nombreDe(s, room, s.turno)}</span></h2>}
-          {u && preg && <p>{nombreDe(s, room, u.b)} {u.paso ? 'pasa' : <>{preg.tipo === 'vf' ? `elige ${preg.respuestas[u.i].t}` : `dice «${u.dicho}»`} {u.ok ? '✓' : '✗'}</>}</p>}
+          {s.voz && preg ? <p><b>{textoValor(preg, preg.respuestas[s.voz.i].v)}</b><br />¿Correcto o incorrecto? Marcadlo en un móvil</p> : u && preg && <p>{nombreDe(s, room, u.b)} {u.paso ? 'pasa' : <>{preg.tipo === 'vf' || L.enVozAlta(preg) ? `${preg.tipo === 'vf' ? 'elige' : 'responde a'} ${preg.respuestas[u.i].t}` : `dice «${u.dicho}»`} {u.ok ? '✓' : '✗'}</>}</p>}
         </div>
         <footer>{qr && <img src={qr} alt={`QR de la sala ${code}`} />}<div><span class="label">¿Llegas tarde? Únete</span><b>{code}</b></div></footer>
       </aside>

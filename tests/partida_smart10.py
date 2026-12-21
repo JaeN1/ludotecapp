@@ -27,10 +27,12 @@ def person(ctx, name, url=BASE, vp=None):
 # Todas «vistas» menos una: la próxima pregunta será esa
 def preparar(p, q): p.evaluate('v => localStorage.setItem("smart10-vistas", JSON.stringify(v))', [k for k in MAZO if k != q])
 def idx(q, f): return next(i for i, r in enumerate(MAZO[q]['respuestas']) if f(r))
-def responder(p, q, i, valor=None):
+def responder(p, q, i, valor=None, juez=None):
     p.click(f'.s10-casilla[data-i="{i}"]')
     t = MAZO[q]['tipo']
-    if t in ('numero', 'abierta'): p.fill('input[name=respuesta]', str(valor))
+    if t in ('numero', 'abierta'):  # en voz alta: se destapa y juzga cualquiera
+        expect(p.locator('.s10-responder input')).to_have_count(0)
+        p.click('[data-act=responder]'); (juez or p).click(f'[data-act={"correcto" if valor else "incorrecto"}]'); return
     elif t != 'vf': p.click(f'[data-op="{valor}"]')
     p.click('[data-act=responder]')
 def puntos(p, bando): return int(p.locator(f'.s10-marcador [data-bando="{bando}"] .s10-pts b').inner_text())
@@ -111,23 +113,28 @@ with sync_playwright() as pw:
         eq[t].click('.s10-casilla[data-i="0"]'); eq[t].wait_for_timeout(100)
         eq[t].screenshot(path=f'{SHOTS}/s10-05-{q}.png'); sin_scroll_horizontal(eq[t]); eq[t].click('[data-act=cancelar]')
         for i in range(2):
-            t = turno(); responder(eq[t], q, i, r[i]['v']); expect(tv.locator(f'.s10-tele-casilla.ok[data-i="{i}"]')).to_be_visible()
+            t = turno(); responder(eq[t], q, i, r[i]['v'], juez=ana); expect(tv.locator(f'.s10-tele-casilla.ok[data-i="{i}"]')).to_be_visible()
         if q == 'poker':  # un puesto ya destapado no se puede repetir
             t = turno(); eq[t].click('.s10-casilla[data-i="5"]'); expect(eq[t].locator(f'[data-op="{r[0]["v"]}"]')).to_be_disabled(); eq[t].click('[data-act=cancelar]')
         for _ in range(3):
             t = turno(); eq[t].click('[data-act=pasar]')
             expect(eq[t].locator('.espera, [data-act=siguiente]').first).to_be_visible()
 
-    # ---------- Abierta: con errata, y una buena que la app no conoce ----------
+    # ---------- Abierta: en voz alta, se destapa para todos, juzga cualquiera y se puede corregir ----------
     q = 'directores'; r = MAZO[q]['respuestas']; preparar(ana, q); ana.click('[data-act=siguiente]')
     expect(ana.locator('.s10-pregunta h1')).to_have_text(MAZO[q]['pregunta'])
-    i = idx(q, lambda x: x['t'] == 'El resplandor'); t1 = turno(); responder(eq[t1], q, i, 'kubrik')
+    i = idx(q, lambda x: x['t'] == 'El resplandor'); t1 = turno(); eq[t1].click(f'.s10-casilla[data-i="{i}"]')
+    eq[t1].screenshot(path=f'{SHOTS}/s10-06-abierta.png'); expect(tv.get_by_text('Stanley Kubrick')).to_have_count(0)
+    eq[t1].click('[data-act=responder]')
+    expect(tv.locator(f'.s10-tele-casilla.juicio[data-i="{i}"]')).to_contain_text('Stanley Kubrick')
+    for p in (ana, beto, carla, dani, eva): expect(p.locator('.s10-solucion')).to_have_text('Stanley Kubrick')
+    eq[t1].wait_for_timeout(300); eq[t1].screenshot(path=f'{SHOTS}/s10-07-juzgar.png'); tv.screenshot(path=f'{SHOTS}/s10-07-tele-juzgar.png'); sin_scroll_horizontal(eq[t1])
+    otro = next(p for b, p in eq.items() if b != t1); otro.click('[data-act=correcto]')
     expect(tv.locator(f'.s10-tele-casilla.ok[data-i="{i}"]')).to_be_visible()
-    i = idx(q, lambda x: x['t'] == 'Volver'); t2 = turno(); eq[t2].click(f'.s10-casilla[data-i="{i}"]'); eq[t2].fill('input[name=respuesta]', 'Pedrito el manchego')
-    eq[t2].screenshot(path=f'{SHOTS}/s10-06-abierta.png'); eq[t2].click('[data-act=responder]')
+    i = idx(q, lambda x: x['t'] == 'Volver'); t2 = turno(); responder(eq[t2], q, i, None)
     expect(tv.locator(f'.s10-tele-casilla.mal[data-i="{i}"]')).to_be_visible()
-    expect(eq[t2].locator('[data-act=dar-por-buena]')).to_have_count(0)  # quien falla no se corrige a sí mismo
-    otro = turno(); eq[otro].screenshot(path=f'{SHOTS}/s10-07-dar-por-buena.png'); eq[otro].click('[data-act=dar-por-buena]')
+    eq[t2].screenshot(path=f'{SHOTS}/s10-07-corregir.png')
+    b = eq[t2].locator('.s10-ultima .link'); b.click(); b.click()
     expect(tv.locator(f'.s10-tele-casilla.ok[data-i="{i}"]')).to_be_visible()
     for _ in range(3):
         t = turno(); eq[t].click('[data-act=pasar]'); expect(eq[t].locator('.espera, [data-act=siguiente]').first).to_be_visible()
