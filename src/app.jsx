@@ -13,6 +13,12 @@ import { Pantalla } from './sala/Pantalla.jsx';
 import { Tele } from './sala/Tele.jsx';
 
 const NAME_KEY = 'biblioteca-nombre';
+// Con ?pestana cada pestaña es una persona distinta: el nombre tampoco se comparte con las demás
+const POR_PESTANA = new URLSearchParams(location.search).has('pestana');
+const leerNombre = () => (POR_PESTANA
+  ? sessionStorage.getItem(NAME_KEY)
+  : localStorage.getItem(NAME_KEY) || localStorage.getItem('tri-name')) || '';
+const guardarNombre = (n) => (POR_PESTANA ? sessionStorage : localStorage).setItem(NAME_KEY, n);
 
 function parseRoute() {
   const h = location.hash.replace(/^#\/?/, '');
@@ -30,7 +36,7 @@ function parseRoute() {
 export function App() {
   const [net, setNet] = useState(null);
   const [fatal, setFatal] = useState(null);
-  const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) || localStorage.getItem('tri-name') || '');
+  const [name, setName] = useState(leerNombre);
   const [askName, setAskName] = useState(false);
   const [route, setRoute] = useState(parseRoute);
   const [rooms, setRooms] = useState(undefined);
@@ -49,7 +55,7 @@ export function App() {
     return () => window.removeEventListener('hashchange', on);
   }, []);
   // La tele no tiene que escribir nombre: se llama «Tele»
-  useEffect(() => { if (route.tv && !name) { localStorage.setItem(NAME_KEY, 'Tele'); setName('Tele'); } }, [route.tv]);
+  useEffect(() => { if (route.tv && !name) { guardarNombre('Tele'); setName('Tele'); } }, [route.tv]);
   useEffect(() => {
     if (!net) return;
     if (!name && net.nombreCuenta) setName(net.nombreCuenta);
@@ -104,7 +110,7 @@ export function App() {
   if (fatal) return <Mensaje title="No se pudo conectar" text={fatal} />;
   if (!net) return <Mensaje text="Conectando…" />;
   if (!ready) {
-    return <NameScreen initial={name} invite={route.sala} onDone={(n) => { localStorage.setItem(NAME_KEY, n); setName(n); setAskName(false); }} />;
+    return <NameScreen initial={name} invite={route.sala} onDone={(n) => { guardarNombre(n); setName(n); setAskName(false); }} />;
   }
 
   const logout = async () => {
