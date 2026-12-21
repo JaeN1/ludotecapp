@@ -120,6 +120,18 @@ export const aprobarPantalla = (net, code, uid) => net.set(`rooms/${code}/screen
 
 export const quitarPantalla = (net, code, uid) => net.remove(`rooms/${code}/screens/${uid}`);
 
+// ¿Tiene que pasar este dispositivo solo al modo pantalla? Devuelve el código de la sala o null.
+// Un invitado tiene un uid por aparato: si su uid es una pantalla, la pantalla es este aparato.
+// Una cuenta usa el mismo uid en el móvil, la tele y el iPad: que sea pantalla no dice cuál de ellos lo es. Por eso solo
+// pasa si aquí se está conectando una tele (#/tv) o si acaban de convertir en pantalla su asiento (`antes`: salas previas).
+export function pantallaPropia(rooms, uid, { cuenta = false, tv = false, actual = null, antes = null } = {}) {
+  const mias = Object.entries(rooms || {}).filter(([, r]) => r?.screens?.[uid]?.approved);
+  if (mias.some(([c]) => c === actual)) return null;
+  const valen = !cuenta || tv ? mias : mias.filter(([c]) => antes?.[c]?.players?.[uid] && !antes[c].screens?.[uid]?.approved);
+  valen.sort(([, a], [, b]) => (b.screens[uid].at || 0) - (a.screens[uid].at || 0)); // la última que se activó
+  return valen[0]?.[0] || null;
+}
+
 // Emparejar una tele con un código corto: la tele abre #/tv (o …/tv) y enseña 4 letras;
 // quien gestiona la sala las escribe en la sala y la tele pasa a ser pantalla activa sin teclear el código de la sala.
 const PIN_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';

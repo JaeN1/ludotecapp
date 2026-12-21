@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useSinReposo } from '../nucleo/sinReposo.js';
 import { cleanName, nuevoPin } from '../nucleo/salas.js';
+import { BotonPantallaCompleta } from '../nucleo/ui.jsx';
 
 export function Tele({ net, name }) {
   const [pin, setPin] = useState(null);
@@ -45,7 +46,9 @@ export function Tele({ net, name }) {
         <p class="tele-help">En el móvil del organizador: abre la sala → <b>📺 Pantallas</b> → escribe este código → <b>Conectar tele</b>.</p>
         {!pin && fallo && <p class="error" role="alert">No se pudo crear el código ({fallo}). Sigo intentándolo; si no sale, recarga la página.</p>}
         <p class="hint">Guarda <b>{dir}</b> en los favoritos de la tele y no tendrás que volver a escribirla.</p>
+        <a class="link" data-act="no-es-tele" href="#/">No es una tele: ir a LudotecAPP</a>
       </div>
+      <div class="flotantes"><BotonPantallaCompleta flotante /></div>
     </main>
   );
 }

@@ -4,7 +4,7 @@ import { connect } from './nucleo/red/index.js';
 import { esAdmin, rolDe, ROLES } from './nucleo/permisos.js';
 import { esEmail, textoError } from './nucleo/usuarios.js';
 import { Cuenta, Usuarios } from './biblioteca/Usuarios.jsx';
-import { cleanCode, cleanName, phaseOf } from './nucleo/salas.js';
+import { cleanCode, cleanName, pantallaPropia, phaseOf } from './nucleo/salas.js';
 import { Marca, Mensaje, Modal, BotonPantallaCompleta } from './nucleo/ui.jsx';
 import { Biblioteca } from './biblioteca/Biblioteca.jsx';
 import { Sala } from './sala/Sala.jsx';
@@ -47,6 +47,7 @@ export function App() {
   const [, setRol] = useState('');
   const presence = useRef(null);
   const phases = useRef({});
+  const antes = useRef(null); // las salas antes del último cambio
 
   useEffect(() => { connect().then(setNet).catch((e) => setFatal(e.message || String(e))); }, []);
   useEffect(() => {
@@ -92,8 +93,9 @@ export function App() {
   // y si el admin convierte este dispositivo en pantalla, pasa al modo pantalla
   useEffect(() => {
     if (!rooms || !net) return;
-    const sc = Object.entries(rooms).find(([, r]) => r?.screens?.[net.uid]?.approved);
-    if (sc && route.pantalla !== sc[0]) { location.hash = `#/pantalla/${sc[0]}${route.tv || route.tele ? '/tele' : ''}`; return; }
+    const sc = pantallaPropia(rooms, net.uid, { cuenta: net.cuenta, tv: route.tv, actual: route.pantalla, antes: antes.current });
+    antes.current = rooms;
+    if (sc) { location.hash = `#/pantalla/${sc}${route.tv || route.tele ? '/tele' : ''}`; return; }
     for (const [code, r] of Object.entries(rooms)) {
       const ph = phaseOf(r);
       const prev = phases.current[code];
@@ -141,7 +143,6 @@ export function App() {
         : route.usuarios
         ? <Usuarios net={net} />
         : <Biblioteca net={net} name={name} online={online} rooms={rooms || {}} onViewing={setViewing} />}
-      {(route.pantalla || route.tv) && <BotonPantallaCompleta flotante />}
       {login && <LoginModal net={net} rooms={rooms} presence={presence} onClose={() => setLogin(false)} />}
       {cuenta && <Cuenta net={net} onLogout={logout} onClose={() => setCuenta(false)} />}
       {net.mode === 'demo' && <p class="demo-note">Modo demo: cada pestaña es una persona. Owner: cualquier usuario con la contraseña «demo».</p>}

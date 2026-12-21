@@ -124,6 +124,8 @@ ok(as('zoe').write(`/rooms/${CODE}/screens/tv`, { name: 'TV salón', approved: t
 no(as('beto').write(`/rooms/${CODE}/screens/tv`, { name: 'TV salón', approved: true }), 'un jugador normal no aprueba pantallas');
 ok(as('zoe').update('/', { [`rooms/${CODE}/players/beto`]: null, [`rooms/${CODE}/screens/beto`]: { name: 'Beto', approved: true } }), 'un socio convierte a un jugador en pantalla');
 ok(as('zoe').write(`/rooms/${CODE}/screens/tv`, null), 'un socio quita una pantalla');
+ok(as('tv').write(`/rooms/${CODE}/screens/tv`, null), 'una pantalla deja de serlo ella misma (botón «Salir»)');
+no(as('beto').write(`/rooms/${CODE}/screens/tv`, null), 'un jugador normal no quita pantallas ajenas');
 
 // ---------- Artista falso: reparto de cartas secretas y trazos ----------
 const AF = 'P4RT3S';
