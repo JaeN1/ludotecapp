@@ -8,6 +8,8 @@ import { cleanCode, cleanName, pantallaPropia, phaseOf } from './nucleo/salas.js
 import { Marca, Mensaje, Modal, BotonPantallaCompleta } from './nucleo/ui.jsx';
 import { Biblioteca } from './biblioteca/Biblioteca.jsx';
 import { Sala } from './sala/Sala.jsx';
+import { CompartirModal } from './sala/Compartir.jsx';
+import { fichaDe } from './juegos/catalogo.js';
 import { useRecolocar } from './sala/CambiarJuego.jsx';
 import { Pantalla } from './sala/Pantalla.jsx';
 import { Tele } from './sala/Tele.jsx';
@@ -44,6 +46,7 @@ export function App() {
   const [viewing, setViewing] = useState(null);
   const [login, setLogin] = useState(false);
   const [cuenta, setCuenta] = useState(false);
+  const [invitar, setInvitar] = useState(false); // QR de la sala (doble toque en el logo)
   const [, setRol] = useState('');
   const presence = useRef(null);
   const phases = useRef({});
@@ -55,6 +58,7 @@ export function App() {
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
+  useEffect(() => { setInvitar(false); }, [route.sala]);
   // La tele no tiene que escribir nombre: se llama «Tele»
   useEffect(() => { if (route.tv && !name) { guardarNombre('Tele'); setName('Tele'); } }, [route.tv]);
   useEffect(() => {
@@ -115,6 +119,10 @@ export function App() {
     return <NameScreen initial={name} invite={route.sala} onDone={(n) => { guardarNombre(n); setName(n); setAskName(false); }} />;
   }
 
+  // Sala abierta que estoy viendo: el doble toque en el logo enseña su QR, también con la partida en marcha
+  const sala = route.sala && rooms?.[route.sala];
+  const compartible = !!sala?.host && !sala.banned?.[net.uid];
+
   const logout = async () => {
     await presence.current?.stop();
     await net.logout();
@@ -123,7 +131,7 @@ export function App() {
   return (
     <>
       <header class="top">
-        <Marca />
+        <Marca onDoble={compartible ? () => setInvitar(true) : undefined} titulo={compartible ? 'Doble toque: QR para unirse a la sala' : undefined} />
         <div class="who">
           {(route.sala || route.pantalla || route.usuarios) && <a class="link" href="#/">← LudotecAPP</a>}
           <BotonPantallaCompleta />
@@ -143,6 +151,7 @@ export function App() {
         : route.usuarios
         ? <Usuarios net={net} />
         : <Biblioteca net={net} name={name} online={online} rooms={rooms || {}} onViewing={setViewing} />}
+      {invitar && compartible && <CompartirModal code={route.sala} titulo={fichaDe(sala.game)?.titulo || 'LudotecAPP'} onClose={() => setInvitar(false)} />}
       {login && <LoginModal net={net} rooms={rooms} presence={presence} onClose={() => setLogin(false)} />}
       {cuenta && <Cuenta net={net} onLogout={logout} onClose={() => setCuenta(false)} />}
       {net.mode === 'demo' && <p class="demo-note">Modo demo: cada pestaña es una persona. Owner: cualquier usuario con la contraseña «demo».</p>}
