@@ -1,5 +1,5 @@
 // Invitar a una sala: enlace, código y QR. En la sala de espera va en la tarjeta del código;
-// en cualquier momento (también jugando) se abre con doble toque en el logo.
+// en cualquier momento (también jugando) se abre con el botón QR de la cabecera.
 import { useEffect, useState } from 'preact/hooks';
 import QRCode from 'qrcode';
 import { Modal } from '../nucleo/ui.jsx';
@@ -38,6 +38,18 @@ export function Compartir({ code, titulo }) {
       </div>
       {show && <QR code={code} />}
     </>
+  );
+}
+
+export function BotonQR({ onClick }) {
+  return (
+    <button class="qr-btn" data-act="qr-sala" onClick={onClick} title="QR para unirse a la sala" aria-label="QR para unirse a la sala">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z" />
+        <path d="M14 14h2v2M20 14v2M14 20h2M18 18h2v2" />
+      </svg>
+      <span>QR</span>
+    </button>
   );
 }
 

@@ -8,7 +8,7 @@ import { cleanCode, cleanName, pantallaPropia, phaseOf } from './nucleo/salas.js
 import { Marca, Mensaje, Modal, BotonPantallaCompleta } from './nucleo/ui.jsx';
 import { Biblioteca } from './biblioteca/Biblioteca.jsx';
 import { Sala } from './sala/Sala.jsx';
-import { CompartirModal } from './sala/Compartir.jsx';
+import { BotonQR, CompartirModal } from './sala/Compartir.jsx';
 import { fichaDe } from './juegos/catalogo.js';
 import { useRecolocar } from './sala/CambiarJuego.jsx';
 import { Pantalla } from './sala/Pantalla.jsx';
@@ -46,7 +46,7 @@ export function App() {
   const [viewing, setViewing] = useState(null);
   const [login, setLogin] = useState(false);
   const [cuenta, setCuenta] = useState(false);
-  const [invitar, setInvitar] = useState(false); // QR de la sala (doble toque en el logo)
+  const [invitar, setInvitar] = useState(false); // QR de la sala (botón QR de la cabecera)
   const [, setRol] = useState('');
   const presence = useRef(null);
   const phases = useRef({});
@@ -119,7 +119,7 @@ export function App() {
     return <NameScreen initial={name} invite={route.sala} onDone={(n) => { guardarNombre(n); setName(n); setAskName(false); }} />;
   }
 
-  // Sala abierta que estoy viendo: el doble toque en el logo enseña su QR, también con la partida en marcha
+  // Sala abierta que estoy viendo: la cabecera tiene un botón con su QR, también con la partida en marcha
   const sala = route.sala && rooms?.[route.sala];
   const compartible = !!sala?.host && !sala.banned?.[net.uid];
 
@@ -131,9 +131,10 @@ export function App() {
   return (
     <>
       <header class="top">
-        <Marca onDoble={compartible ? () => setInvitar(true) : undefined} titulo={compartible ? 'Doble toque: QR para unirse a la sala' : undefined} />
+        <Marca />
         <div class="who">
           {(route.sala || route.pantalla || route.usuarios) && <a class="link" href="#/">← LudotecAPP</a>}
+          {compartible && <BotonQR onClick={() => setInvitar(true)} />}
           <BotonPantallaCompleta />
           <button class="link" onClick={() => setAskName(true)} title="Cambiar nombre">{name} ✎</button>
           {esAdmin(net) && !route.usuarios && <a class="link" href="#/usuarios">Usuarios</a>}
