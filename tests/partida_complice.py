@@ -50,6 +50,14 @@ def draw_round(players, turns, shot=None):
         p.click('[data-act=trazo-hecho]')
         expect(p.locator('.lienzo-activo')).to_have_count(0)
 
+def maestro(P):
+    """El Maestro sale al azar: busca a quién le ha tocado."""
+    for _ in range(100):
+        m = next((n for n, p in P.items() if p.get_by_text('Eres el Maestro').count()), None)
+        if m: return m
+        next(iter(P.values())).wait_for_timeout(100)
+    raise AssertionError('nadie es el Maestro')
+
 with sync_playwright() as pw:
     br = pw.chromium.launch()
     ctx = br.new_context(viewport={'width': 390, 'height': 844})
@@ -65,20 +73,20 @@ with sync_playwright() as pw:
         expect(P[n].locator('.room .seat-J')).to_contain_text(n)
     admin.click('[data-act=launch]')
 
-    ana = P['Ana']
+    M = maestro(P); ana = P[M]
     expect(ana.get_by_text('Eres el Maestro')).to_be_visible()
     ana.locator('.af-chip', has_text='Animales').click(); ana.fill('input[name=titulo]', 'Pulpo')
     ana.get_by_role('button', name='Repartir cartas').click()
     roles = {n: card_text(P[n]) for n in NAMES}
-    fake = next(n for n, t in roles.items() if 'eres el artista falso' in t.lower() and n != 'Ana')
+    fake = next(n for n, t in roles.items() if 'eres el artista falso' in t.lower() and n != M)
     acc = next(n for n, t in roles.items() if 'eres el cómplice' in t.lower())
     assert acc != fake and 'Pulpo' in roles[acc] and fake in roles[acc], roles[acc]
     assert acc in roles[fake] and 'Pulpo' not in roles[fake], roles[fake]
-    assert fake in roles['Ana'] and acc in roles['Ana'], roles['Ana']
+    assert fake in roles[M] and acc in roles[M], roles[M]
     P[acc].locator('.af-carta').click(); P[acc].screenshot(path=f'{SHOTS}/af-10-carta-complice.png'); P[acc].locator('.af-carta').click()
     P[fake].locator('.af-carta').click(); P[fake].screenshot(path=f'{SHOTS}/af-11-carta-falso-complice.png'); P[fake].locator('.af-carta').click()
 
-    artists = {n: P[n] for n in NAMES if n != 'Ana'}
+    artists = {n: P[n] for n in NAMES if n != M}
     draw_round(artists, 8)
     inocentes = [n for n in artists if n not in (fake, acc)]
     for n in artists:
@@ -96,26 +104,26 @@ with sync_playwright() as pw:
     expect(ana.locator('.af-resultado')).to_contain_text(acc)
     for n in inocentes:
         expect(ana.locator('.af-marcador li', has_text=n).locator('b')).to_have_text('1')
-    for n in (fake, acc, 'Ana'):
+    for n in (fake, acc, M):
         expect(ana.locator('.af-marcador li', has_text=n).locator('b')).to_have_text('0')
     ana.screenshot(path=f'{SHOTS}/af-13-complice-pillado.png', full_page=True)
 
     # Ronda 2: el falso se escapa → falso, cómplice y Maestro +2
-    P['Carla'].click('[data-act=siguiente]')
-    beto = P['Beto']
+    P[next(n for n in NAMES if n != M)].click('[data-act=siguiente]')
+    M2 = maestro(P); assert M2 != M; beto = P[M2]
     expect(beto.get_by_text('Eres el Maestro')).to_be_visible()
     beto.get_by_role('button', name=re.compile('Sacar uno del mazo')).click()
     beto.get_by_role('button', name='Repartir cartas').click()
     roles = {n: card_text(P[n]) for n in NAMES}
-    fake = next(n for n, t in roles.items() if 'eres el artista falso' in t.lower() and n != 'Beto')
+    fake = next(n for n, t in roles.items() if 'eres el artista falso' in t.lower() and n != M2)
     acc = next(n for n, t in roles.items() if 'eres el cómplice' in t.lower())
-    artists = {n: P[n] for n in NAMES if n != 'Beto'}
+    artists = {n: P[n] for n in NAMES if n != M2}
     draw_round(artists, 8)
     inocente = next(n for n in artists if n not in (fake, acc))
     for n in artists:
         artists[n].click(f'[data-vote="{inocente if n != inocente else acc}"]')
     expect(beto.locator('.af-resultado h1')).to_have_text('¡Se ha escapado!')
-    for n in (fake, acc, 'Beto'):
+    for n in (fake, acc, M2):
         expect(beto.locator('.af-marcador li', has_text=n).locator('.af-gana')).to_have_text('+2')
     expect(beto.locator('.af-resultado .secret-word')).not_to_have_text('…')
     br.close()
