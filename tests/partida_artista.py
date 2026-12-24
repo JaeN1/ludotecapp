@@ -50,6 +50,14 @@ def draw_round(players, turns, shot=None):
         p.click('[data-act=trazo-hecho]')
         expect(p.locator('.lienzo-activo')).to_have_count(0)
 
+def maestro(P):
+    """El Maestro sale al azar: busca a quién le ha tocado."""
+    for _ in range(100):
+        m = next((n for n, p in P.items() if p.get_by_text('Eres el Maestro').count()), None)
+        if m: return m
+        next(iter(P.values())).wait_for_timeout(100)
+    raise AssertionError('nadie es el Maestro')
+
 with sync_playwright() as pw:
     br = pw.chromium.launch()
     ctx = br.new_context(viewport={'width': 390, 'height': 844})
@@ -69,10 +77,10 @@ with sync_playwright() as pw:
         expect(P[n].locator('.room .seat-J')).to_contain_text(n)
     admin.click('[data-act=launch]')
 
-    # ---- Ronda 1: Ana es la Maestra ----
-    ana = P['Ana']
+    # ---- Ronda 1 (`ana` es quien salga de Maestro) ----
+    M = maestro(P); ana = P[M]
     expect(ana.get_by_text('Eres el Maestro')).to_be_visible()
-    expect(P['Beto'].get_by_text('está eligiendo la categoría')).to_be_visible()
+    expect(P[next(n for n in NAMES if n != M)].get_by_text('está eligiendo la categoría')).to_be_visible()
     expect(tv.get_by_text('está eligiendo el título')).to_be_visible()
     ana.locator('.af-chip', has_text='Animales').click()
     ana.fill('input[name=titulo]', 'León')
@@ -80,17 +88,17 @@ with sync_playwright() as pw:
     ana.get_by_role('button', name='Repartir cartas').click()
 
     roles = {n: card_text(P[n]) for n in NAMES}
-    fakes = [n for n, t in roles.items() if 'eres el artista falso' in t.lower() and n != 'Ana']
+    fakes = [n for n, t in roles.items() if 'eres el artista falso' in t.lower() and n != M]
     assert len(fakes) == 1, roles
     fake = fakes[0]
-    assert 'León' in roles['Ana'] and fake in roles['Ana'], roles['Ana']  # la Maestra sabe quién es
+    assert 'León' in roles[M] and fake in roles[M], roles[M]  # la Maestra sabe quién es
     for n in NAMES:
-        if n not in (fake, 'Ana'): assert 'León' in roles[n], (n, roles[n])
+        if n not in (fake, M): assert 'León' in roles[n], (n, roles[n])
     assert 'León' not in roles[fake]
     expect(P[fake].locator('.af-categoria')).to_contain_text('Animales')
     P[fake].locator('.af-carta').click(); P[fake].screenshot(path=f'{SHOTS}/af-02-carta-falso.png'); P[fake].locator('.af-carta').click()
 
-    artists = {n: P[n] for n in NAMES if n != 'Ana'}
+    artists = {n: P[n] for n in NAMES if n != M}
     draw_round(artists, 8, shot=True)
     tv.screenshot(path=f'{SHOTS}/af-04-tele-dibujo.png')
 
@@ -112,16 +120,16 @@ with sync_playwright() as pw:
     ana.screenshot(path=f'{SHOTS}/af-06-fin-ronda.png', full_page=True)
     tv.screenshot(path=f'{SHOTS}/af-07-tele-resultado.png')
 
-    # ---- Ronda 2: Beto es el Maestro; saca el título del mazo. Nadie pilla al falso ----
-    P['Carla'].click('[data-act=siguiente]')
-    beto = P['Beto']
+    # ---- Ronda 2 (`beto`, otro Maestro): saca el título del mazo. Nadie pilla al falso ----
+    P[next(n for n in NAMES if n != M)].click('[data-act=siguiente]')
+    M2 = maestro(P); assert M2 != M; beto = P[M2]
     expect(beto.get_by_text('Eres el Maestro')).to_be_visible()
     beto.get_by_role('button', name=re.compile('Sacar uno del mazo')).click()
     title2 = beto.input_value('input[name=titulo]'); assert title2
     beto.get_by_role('button', name='Repartir cartas').click()
     roles2 = {n: card_text(P[n]) for n in NAMES}
-    fake2 = next(n for n, t in roles2.items() if 'eres el artista falso' in t.lower() and n != 'Beto')
-    artists2 = {n: P[n] for n in NAMES if n != 'Beto'}
+    fake2 = next(n for n, t in roles2.items() if 'eres el artista falso' in t.lower() and n != M2)
+    artists2 = {n: P[n] for n in NAMES if n != M2}
     draw_round(artists2, 8)
     inocente = next(n for n in artists2 if n != fake2)
     for n in artists2:
@@ -130,7 +138,7 @@ with sync_playwright() as pw:
     # El título lo desvela un móvil que lo conoce
     expect(beto.locator('.af-resultado .secret-word')).to_have_text(title2)
     expect(tv.locator('.af-resultado .secret-word')).to_have_text(title2)
-    expect(beto.locator('.af-marcador li', has_text='Beto').locator('.af-gana')).to_have_text('+2')  # Maestro
+    expect(beto.locator('.af-marcador li', has_text=M2).locator('.af-gana')).to_have_text('+2')  # Maestro
     expect(beto.locator('.af-marcador li', has_text=fake2).locator('.af-gana')).to_have_text('+2')  # falso
     tv.screenshot(path=f'{SHOTS}/af-08-tele-escapa.png')
 

@@ -53,15 +53,50 @@ export const winnersOf = (s) => (s?.winners ? s.winners.split(',') : []);
 
 // ---------- ronda ----------
 
-// Prepara una ronda: Maestro (rota hacia la izquierda), orden de dibujo, colores y marcador
-export function setupRound(s, players, round, retry = 0) {
+const partir = (t) => (t ? t.split(',') : []);
+
+export function mezclar(lista, azar = Math.random) {
+  const m = [...lista];
+  for (let i = m.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [m[i], m[j]] = [m[j], m[i]]; }
+  return m;
+}
+
+// Saca a uno al azar entre los que aún no han salido (`han` = «uid,uid,…»). Cuando han salido todos, se empieza
+// otra vuelta sin repetir al último. Devuelve a quién le toca y la lista puesta al día.
+export function sacar(han, uids, azar = Math.random) {
+  let ya = partir(han);
+  let libres = uids.filter((u) => !ya.includes(u));
+  if (!libres.length) {
+    const ultimo = ya[ya.length - 1];
+    libres = uids.length > 1 ? uids.filter((u) => u !== ultimo) : uids;
+    ya = [];
+  }
+  const quien = libres[Math.floor(azar() * libres.length)] || null;
+  return { quien, han: [...ya, quien].join(',') };
+}
+
+// Prepara una ronda: Maestro y orden de dibujo al azar, colores y marcador.
+// `maestros` y `abrieron` recuerdan a quién le ha tocado ya ser Maestro y dibujar el primero.
+export function setupRound(s, players, round, retry = 0, azar = Math.random) {
   const list = seated(players);
-  const n = list.length;
+  const uids = list.map((p) => p.uid);
   const auto = !!s.cfg?.autoTitulo;
-  const start = n ? (round - 1) % n : 0;
-  const rotated = [...list.slice(start), ...list.slice(0, start)].map((p) => p.uid);
-  const qm = auto ? null : rotated[0] || null;
-  const order = auto ? rotated : rotated.slice(1);
+  // Si la ronda se repite porque ha salido alguien, siguen el mismo Maestro y el mismo primero (si están)
+  const elegir = (han, posibles, antes) => {
+    if (retry && posibles.includes(antes)) return { quien: antes, han };
+    return sacar(retry ? partir(han).slice(0, -1).join(',') : han, posibles, azar);
+  };
+  let qm = null;
+  let maestros = s.maestros || null;
+  if (!auto && uids.length) ({ quien: qm, han: maestros } = elegir(maestros, uids, s.qm));
+  const artistas = uids.filter((u) => u !== qm);
+  let order = [];
+  let abrieron = s.abrieron || null;
+  if (artistas.length) {
+    const r = elegir(abrieron, artistas, orderOf(s)[0]);
+    abrieron = r.han;
+    order = [r.quien, ...mezclar(artistas.filter((u) => u !== r.quien), azar)];
+  }
 
   const colors = { ...(s.colors || {}) };
   const usedColors = new Set(Object.values(colors));
@@ -85,6 +120,8 @@ export function setupRound(s, players, round, retry = 0) {
     qm,
     dealer: qm, // con Maestro reparte él; sin Maestro, el primer móvil que lo pide (claimDeal)
     order: order.join(','),
+    maestros,
+    abrieron,
     colors,
     names,
     score,
@@ -93,9 +130,9 @@ export function setupRound(s, players, round, retry = 0) {
   };
 }
 
-export function startGame(players, settings) {
+export function startGame(players, settings, azar = Math.random) {
   const cfg = { ...DEFAULT_SETTINGS, ...(settings || {}) };
-  return setupRound({ gameId: Math.random().toString(36).slice(2, 8), cfg }, players, 1);
+  return setupRound({ gameId: Math.random().toString(36).slice(2, 8), cfg }, players, 1, 0, azar);
 }
 
 // Sin Maestro: un móvil cualquiera se ofrece para repartir (la transacción garantiza que solo uno)
@@ -258,9 +295,9 @@ export function revealTitle(s, title, idx, category = null) {
   return withTitle(s, title, idx, category);
 }
 
-export function nextRound(s, players) {
+export function nextRound(s, players, azar = Math.random) {
   if (!s || s.phase !== 'roundEnd') return undefined;
-  return setupRound(s, players, (s.round || 1) + 1);
+  return setupRound(s, players, (s.round || 1) + 1, 0, azar);
 }
 
 export const EN_RONDA = ['title', 'deal', 'draw', 'vote', 'reveal', 'guess', 'settle', 'vote2', 'reveal2'];
