@@ -3,10 +3,22 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { enGrupo, grupos, hayHueco, asientosDe } from './asientos.js';
 import { limpiarPin } from './salas.js';
 
-export function Marca() {
+// El logo lleva al inicio. Con `onDoble` (dentro de una sala), dos toques seguidos hacen otra cosa,
+// así que un solo toque espera un momento antes de salir, por si llega el segundo.
+const DOBLE_TOQUE = 350;
+export function Marca({ onDoble, titulo }) {
+  const espera = useRef(null);
+  const activo = !!onDoble;
+  useEffect(() => () => { clearTimeout(espera.current); espera.current = null; }, [activo]);
+  const tocar = (e) => {
+    if (!activo || e.ctrlKey || e.metaKey || e.shiftKey) return; // abrir en otra pestaña, como cualquier enlace
+    e.preventDefault();
+    if (espera.current) { clearTimeout(espera.current); espera.current = null; onDoble(); return; }
+    espera.current = setTimeout(() => { espera.current = null; location.hash = '#/'; }, DOBLE_TOQUE);
+  };
   return (
-    <a class="brand" href="#/">
-      <img src="./icon.svg" alt="" /><span>LudotecAPP</span>
+    <a class="brand" href="#/" onClick={tocar} title={titulo}>
+      <img src="./icon.svg" alt="" draggable={false} /><span>LudotecAPP</span>
     </a>
   );
 }

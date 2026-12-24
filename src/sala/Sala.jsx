@@ -1,8 +1,8 @@
 // Vista de una sala (#/sala/CODIGO): espera con asientos y, al lanzar, el juego correspondiente.
 import { useEffect, useState } from 'preact/hooks';
-import QRCode from 'qrcode';
 import { cargarJuego, cargarPanelSala, fichaDe } from '../juegos/catalogo.js';
 import { CambiarJuego } from './CambiarJuego.jsx';
+import { Compartir } from './Compartir.jsx';
 import { sePuedeLanzar, faltan } from '../nucleo/asientos.js';
 import { cambiarJuego, cambiarOpcion, expulsar, aprobarPantalla, emparejarTele, quitarPantalla, convertirEnPantalla, lanzar, levantarse, phaseOf, sentarse, volverALaSala } from '../nucleo/salas.js';
 import { gestiona } from '../nucleo/permisos.js';
@@ -42,13 +42,12 @@ export function Sala({ net, code, rooms, name, loaded }) {
 
   // Sala de espera (o partida empezada vista desde fuera)
   const playing = phase !== 'lobby' && phase !== 'gameEnd';
-  const link = `${location.origin}${location.pathname}#/sala/${code}`;
   return (
     <main class="screen">
       <section class="card code-card" style={{ '--game': ficha.color }}>
         <span class="label">{ficha.titulo} · código de la sala</span>
         <div class="big-code">{code}</div>
-        <Compartir link={link} code={code} titulo={ficha.titulo} />
+        <Compartir code={code} titulo={ficha.titulo} />
       </section>
 
       {phase !== 'lobby' && organiza && Panel?.id === ficha.id && Panel.P && (
@@ -95,30 +94,5 @@ export function Sala({ net, code, rooms, name, loaded }) {
         <ol class="rules-list">{ficha.reglas.map((x, i) => <li key={i}>{x}</li>)}</ol>
       </details>
     </main>
-  );
-}
-
-function Compartir({ link, code, titulo }) {
-  const [qr, setQr] = useState(null);
-  const [show, setShow] = useState(false);
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    QRCode.toDataURL(link, { margin: 1, width: 240, color: { dark: '#1d1b2e', light: '#ffffff' } }).then(setQr).catch(() => {});
-  }, [link]);
-  const share = async () => {
-    if (navigator.share) {
-      try { await navigator.share({ title: titulo, text: `Únete a la partida de ${titulo} con el código ${code}`, url: link }); return; } catch { /* cancelado */ }
-    }
-    await navigator.clipboard?.writeText(link).catch(() => {});
-    setCopied(true); setTimeout(() => setCopied(false), 1800);
-  };
-  return (
-    <>
-      <div class="row">
-        <button class="btn" onClick={share}>{copied ? '¡Enlace copiado!' : 'Compartir enlace'}</button>
-        <button class="btn btn-ghost" onClick={() => setShow(!show)}>{show ? 'Ocultar QR' : 'Ver QR'}</button>
-      </div>
-      {show && qr && <img class="qr" src={qr} alt={`Código QR para unirse a la sala ${code}`} />}
-    </>
   );
 }
